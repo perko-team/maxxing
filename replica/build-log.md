@@ -8,7 +8,7 @@ Decisions: data layer is browser localStorage (fake layer, no Supabase yet); pho
 | --- | --- | --- | --- |
 | S01 welcome | 2026-12-04 | done | |
 | S03 capture | 2026-12-04 | partial | file/camera input only, no live camera guide overlay, side photo not built |
-| S04 loading | 2026-12-04 | done | button + status text, not a separate screen |
+| S04 loading | 2026-12-04 | done | scanning overlay (sweep line, landmark mesh, step text) on the preview |
 | S06 score | 2026-12-04 | done | |
 | S07 analysis | 2026-12-04 | partial | on the same page as S06 |
 | S08 routine | 2026-12-04 | done | on /routine with S09 |
@@ -17,3 +17,5 @@ Decisions: data layer is browser localStorage (fake layer, no Supabase yet); pho
 
 Not yet verified: a real model call (no NVIDIA key in this session; endpoint reachable). Model name may need changing to one your key can use.
 Tested: lint, tsc, build, Playwright flow at 390px (upload -> analyse -> results -> tick task -> reload keeps state), no console errors. Screenshots in `clone-screens/`.
+
+Design pass 2026-12-04: dark biometric-lab theme (cyan), animated radar chart, count-up score dial, animated bars, score trend line, progress ring, scan overlay. Respects prefers-reduced-motion. Tokens updated, 0 AA failures.

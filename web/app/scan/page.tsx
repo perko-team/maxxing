@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { saveScan } from "@/lib/store";
+import { ScanOverlay } from "@/components/ScanOverlay";
 
 const MAX_SIDE = 1024;
 
@@ -76,13 +77,14 @@ export default function ScanPage() {
         onChange={(e) => onFile(e.target.files?.[0])}
       />
 
-      <div className="mt-4 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg border border-border bg-surface">
+      <div className="relative mt-4 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg border border-border bg-surface shadow-card">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Your selfie preview" className="h-full w-full object-cover" />
         ) : (
-          <p className="px-6 text-center text-muted">No photo yet</p>
+          <p className="mono px-6 text-center text-xs uppercase text-muted">{"// awaiting input"}</p>
         )}
+        {state === "loading" && <ScanOverlay />}
       </div>
 
       <div className="mt-4 flex flex-col gap-3">

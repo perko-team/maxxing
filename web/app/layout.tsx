@@ -14,8 +14,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className="min-h-screen bg-bg text-text antialiased">
         <header className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
-          <Link href="/" className="text-lg font-semibold">Glow Lab</Link>
-          <nav aria-label="Main" className="flex gap-4 text-sm">
+          <Link href="/" className="mono glow-text text-base font-bold uppercase text-accent">◈ Glow Lab</Link>
+          <nav aria-label="Main" className="mono flex gap-4 text-xs uppercase">
             <a href="/scan" className="text-muted hover:text-text">Scan</a>
             <a href="/routine" className="text-muted hover:text-text">Routine</a>
           </nav>

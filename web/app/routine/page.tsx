@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Button, EmptyState, LinkButton } from "@/components/ui";
+import { ProgressRing } from "@/components/charts";
 import { clearAll, isTaskDone, latestScan, setTaskDone, todayKey } from "@/lib/store";
 import type { Scan } from "@/lib/types";
 
@@ -22,15 +23,22 @@ export default function Routine() {
 
   return (
     <div className="pt-6">
-      <h1 className="text-xl font-semibold">Today</h1>
-      <p className="mt-1 text-sm text-muted" aria-live="polite">{doneCount} of {today.length} done</p>
+      <div className="flex items-center gap-4">
+        <ProgressRing done={doneCount} total={today.length} />
+        <div>
+          <h1 className="text-xl font-semibold">Today</h1>
+          <p className="mono text-xs uppercase text-muted" aria-live="polite">
+            {doneCount === today.length && today.length > 0 ? "All done. Nice." : `${today.length - doneCount} to go`}
+          </p>
+        </div>
+      </div>
 
       <ul className="mt-4 flex flex-col gap-2">
         {today.map(({ s, i }) => {
           const done = isTaskDone(scan.id, date, i);
           return (
             <li key={i}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border p-3">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border bg-surface p-3 transition-colors hover:border-accent">
                 <input
                   type="checkbox"
                   className="mt-1 h-5 w-5 accent-[var(--color-accent)]"
@@ -41,7 +49,7 @@ export default function Routine() {
                   }}
                 />
                 <span className={done ? "text-muted line-through" : ""}>
-                  <span className="mr-2 rounded-sm bg-surface px-2 py-0.5 text-xs">{s.category}</span>
+                  <span className="mono mr-2 rounded-sm border border-border px-2 py-0.5 text-xs uppercase text-accent">{s.category}</span>
                   {s.text}
                 </span>
               </label>
@@ -50,7 +58,7 @@ export default function Routine() {
         })}
       </ul>
 
-      <h2 className="mt-8 text-lg font-semibold">Your full plan</h2>
+      <h2 className="mono mt-8 text-xs uppercase text-muted">Full plan</h2>
       <ol className="mt-2 list-decimal pl-5 text-sm text-muted">
         {steps.map((s, i) => (
           <li key={i} className="mt-1">{s.text} <span className="text-xs">({s.frequency})</span></li>

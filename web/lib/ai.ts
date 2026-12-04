@@ -4,7 +4,7 @@ const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 const MODEL = process.env.NVIDIA_MODEL || "google/gemma-3-12b-it";
 
 const PROMPT = `You are a kind, practical grooming and skincare coach. Look at the selfie and reply with JSON only, no prose, in exactly this shape:
-{"usable":boolean,"reason":string,"overall_score":int 1-100,"perceived_age":int,"symmetry":int 1-100,"skin_health":int 1-100,
+{"usable":boolean,"reason":string,"overall_score":int 1-100,"perceived_age":int,"symmetry":int 1-100,"skin_health":int 1-100,"jawline":int 1-100,"grooming":int 1-100,"proportions":int 1-100,
 "strengths":[{"name":string,"note":string}],"weaknesses":[{"name":string,"note":string}],
 "routine":[{"category":"skin"|"hair"|"jawline"|"style"|"habits","text":string,"frequency":"daily"|"weekly"}]}
 Rules: set usable=false with a short reason if there is not exactly one clear, well-lit face. These numbers are rough estimates, so stay moderate and never harsh. 2-4 strengths, 2-3 weaknesses framed as things to improve, 5-7 routine steps that are safe and small (sleep, sunscreen, cleansing, hair care, posture). No medical claims or diagnoses.`;
@@ -36,6 +36,9 @@ function normalise(raw: Record<string, unknown>): Analysis {
     perceived_age: clamp(raw.perceived_age, 5, 100, 25),
     symmetry: clamp(raw.symmetry, 1, 100, 60),
     skin_health: clamp(raw.skin_health, 1, 100, 60),
+    jawline: clamp(raw.jawline, 1, 100, 60),
+    grooming: clamp(raw.grooming, 1, 100, 60),
+    proportions: clamp(raw.proportions, 1, 100, 60),
     strengths: list(raw.strengths),
     weaknesses: list(raw.weaknesses),
     routine: steps,
@@ -51,6 +54,9 @@ export function demoAnalysis(seed: number): Analysis {
     perceived_age: r(18, 32, 3),
     symmetry: r(60, 88, 5),
     skin_health: r(55, 85, 7),
+    jawline: r(52, 88, 9),
+    grooming: r(50, 90, 11),
+    proportions: r(58, 86, 13),
     strengths: [
       { name: "Eye area", note: "Sample text: this is a demo result, not a real analysis." },
       { name: "Face balance", note: "Sample text: add an NVIDIA_API_KEY for a real analysis." },

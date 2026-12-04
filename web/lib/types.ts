@@ -8,6 +8,9 @@ export type Analysis = {
   perceived_age: number;
   symmetry: number;
   skin_health: number;
+  jawline?: number;
+  grooming?: number;
+  proportions?: number;
   strengths: Feature[];
   weaknesses: Feature[];
   routine: Step[];
