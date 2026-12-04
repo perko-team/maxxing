@@ -2,7 +2,7 @@
 import { useCountUp, useMounted } from "./motion";
 
 /** Score ring with a fine ruler of ticks around it: the product's signature detail. */
-export function ScoreDial({ value, label, size = 152 }: { value: number; label: string; size?: number }) {
+export function ScoreDial({ value, label, size = 152, potential }: { value: number; label: string; size?: number; potential?: number }) {
   const shown = useCountUp(value);
   const mounted = useMounted();
   const r = size / 2 - 14;
@@ -22,6 +22,14 @@ export function ScoreDial({ value, label, size = 152 }: { value: number; label: 
           );
         })}
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-border)" strokeWidth="6" />
+        {potential !== undefined && potential > value && (
+          <circle
+            cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-accent)" strokeOpacity="0.35" strokeWidth="6" strokeDasharray={`2 5`}
+            strokeDashoffset="0" pathLength={c}
+            style={{ strokeDasharray: `${c * (potential / 100)} ${c}`, opacity: mounted ? 1 : 0, transition: "opacity 900ms 600ms" }}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          />
+        )}
         <circle
           cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-accent)" strokeWidth="6" strokeLinecap="round"
           strokeDasharray={c} strokeDashoffset={mounted ? c * (1 - value / 100) : c}
@@ -53,7 +61,7 @@ export function FeatureBar({ label, value }: { label: string; value: number }) {
   );
 }
 
-export type Axis = { label: string; value: number };
+export type Axis = { label: string; value: number; potential?: number };
 
 /** Closed smooth curve through points (Catmull-Rom to cubic Bezier). */
 function smooth(pts: readonly (readonly [number, number])[]) {
@@ -97,6 +105,9 @@ export function Radar({ axes, previous, size = 280 }: { axes: Axis[]; previous?:
       })}
       {previous && previous.length === n && (
         <path d={smooth(previous.map((v, i) => pt(i, v / 100)))} fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeDasharray="4 4" />
+      )}
+      {axes.every((a) => a.potential !== undefined) && (
+        <path d={smooth(axes.map((a, i) => pt(i, (a.potential as number) / 100)))} fill="none" stroke="var(--color-accent)" strokeOpacity="0.6" strokeWidth="1.5" strokeDasharray="4 4" />
       )}
       <g className="radar-poly">
         <path d={smooth(cur)} fill="var(--color-accent)" fillOpacity="0.14" stroke="var(--color-accent)" strokeWidth="2" strokeLinejoin="round" />
@@ -144,5 +155,24 @@ export function ProgressRing({ done, total, size = 64 }: { done: number; total: 
       </svg>
       <div className="figure absolute inset-0 flex items-center justify-center text-sm" aria-hidden="true">{done}/{total}</div>
     </div>
+  );
+}
+
+/** One metric: now vs potential. Solid bar is now, lighter segment is the reachable gain. */
+export function MetricRow({ label, current, potential, note }: { label: string; current: number; potential: number; note?: string }) {
+  const mounted = useMounted(100);
+  const now = useCountUp(current, 900);
+  return (
+    <li className="rounded-md bg-surface px-3 py-2.5" aria-label={`${label}: now ${current}, potential ${potential}`}>
+      <div className="flex items-baseline justify-between text-sm">
+        <span>{label}</span>
+        <span className="figure"><span>{now}</span> <span className="text-faint">to</span> <span className="text-accent">{potential}</span></span>
+      </div>
+      <div className="relative mt-2 h-1 rounded-full bg-border" aria-hidden="true">
+        <div className="absolute inset-y-0 left-0 rounded-full bg-accent/35" style={{ width: mounted ? `${potential}%` : 0, transition: "width 900ms 150ms cubic-bezier(.22,1,.36,1)" }} />
+        <div className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: mounted ? `${current}%` : 0, transition: "width 800ms cubic-bezier(.22,1,.36,1)" }} />
+      </div>
+      {note && <p className="mt-1.5 line-clamp-1 text-[12px] text-faint">{note}</p>}
+    </li>
   );
 }

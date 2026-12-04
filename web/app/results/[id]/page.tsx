@@ -2,17 +2,18 @@
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, EmptyState, LinkButton } from "@/components/ui";
-import { FeatureBar, Radar, ScoreDial } from "@/components/charts";
+import { FeatureBar, MetricRow, Radar, ScoreDial } from "@/components/charts";
 import { getScan, listScans } from "@/lib/store";
 import { getProfile } from "@/lib/profile";
 import type { Analysis, Scan } from "@/lib/types";
 
+const metricOf = (a: Analysis, key: string) => a.metrics?.find((m) => m.key === key);
 const axesOf = (a: Analysis) => [
-  { label: "Symmetry", value: a.symmetry },
-  { label: "Skin", value: a.skin_health },
-  { label: "Jawline", value: a.jawline ?? a.overall_score },
-  { label: "Grooming", value: a.grooming ?? a.overall_score },
-  { label: "Harmony", value: a.proportions ?? a.overall_score },
+  { label: "Symmetry", value: a.symmetry, potential: metricOf(a, "symmetry")?.potential },
+  { label: "Skin", value: a.skin_health, potential: metricOf(a, "clarity")?.potential },
+  { label: "Jawline", value: a.jawline ?? a.overall_score, potential: metricOf(a, "jawline")?.potential },
+  { label: "Grooming", value: a.grooming ?? a.overall_score, potential: metricOf(a, "grooming")?.potential },
+  { label: "Harmony", value: a.proportions ?? a.overall_score, potential: metricOf(a, "harmony")?.potential },
 ];
 
 // Three short panes, each fits one phone screen. No scrolling.
@@ -36,39 +37,57 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
   const axes = axesOf(a);
   const idx = all.findIndex((s) => s.id === scan.id);
   const prev = idx >= 0 ? all[idx + 1] : undefined;
-  const last = pane === 2;
+  const metrics = a.metrics ?? [];
+  const hasMetrics = metrics.length > 0;
+  const total = hasMetrics ? 5 : 3;
+  const view = hasMetrics ? pane : pane === 2 ? 4 : pane;
+  const last = pane === total - 1;
+  const pot = a.overall_potential;
 
   return (
     <div className="screen-fit mx-auto flex max-w-md flex-col px-4 pb-4">
       <div className="flex items-center justify-between py-2 text-sm text-faint">
         <span>{plan ? `${plan} · starting point` : "Your results"}</span>
-        <span className="figure" aria-live="polite">{pane + 1} of 3</span>
+        <span className="figure" aria-live="polite">{pane + 1} of {total}</span>
       </div>
       <div className="flex gap-1" aria-hidden="true">
-        {[0, 1, 2].map((k) => <div key={k} className={`h-1 flex-1 rounded-full ${k <= pane ? "bg-accent" : "bg-border"}`} />)}
+        {Array.from({ length: total }, (_, k) => k).map((k) => <div key={k} className={`h-1 flex-1 rounded-full ${k <= pane ? "bg-accent" : "bg-border"}`} />)}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col justify-center" key={pane}>
-        {pane === 0 && (
+        {view === 0 && (
           <div className="reveal flex flex-col items-center text-center">
             <h1 className="font-display text-[32px] leading-9">Your starting point</h1>
-            <div className="my-6"><ScoreDial value={a.overall_score} label="overall" size={176} /></div>
-            <p className="text-[17px]">Perceived age <span className="figure">{a.perceived_age}</span></p>
+            <div className="my-6"><ScoreDial value={a.overall_score} label="now" size={176} potential={pot} /></div>
+            {pot && pot > a.overall_score ? (
+              <p className="text-[17px]">Potential <span className="figure text-accent">{pot}</span> <span className="text-muted">in 30 days</span></p>
+            ) : null}
+            <p className="mt-1 text-sm text-muted">Perceived age <span className="figure">{a.perceived_age}</span></p>
             <p className="mt-3 max-w-[30ch] text-sm text-muted">
               {a.demo ? "Demo numbers. Add an NVIDIA_API_KEY for a real analysis." : "An AI estimate from one photo. Light and angle change it, so treat it as a guide."}
             </p>
           </div>
         )}
-        {pane === 1 && (
+        {view === 1 && (
           <div className="reveal">
             <h1 className="font-display text-[28px] leading-8">Five measures</h1>
+            {hasMetrics && <p className="mt-1 text-[12px] text-faint">Solid is now. Dashed is your potential.</p>}
             <div className="mt-2"><Radar axes={axes} size={240} previous={prev ? axesOf(prev.analysis).map((x) => x.value) : undefined} /></div>
             <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3">
               {axes.slice(0, 4).map((x) => <FeatureBar key={x.label} label={x.label} value={x.value} />)}
             </div>
           </div>
         )}
-        {pane === 2 && (
+        {(view === 2 || view === 3) && (
+          <div className="reveal">
+            <h1 className="font-display text-[28px] leading-8">{view === 2 ? "Skin and symmetry" : "Structure and style"}</h1>
+            <p className="mt-1 text-[12px] text-faint">Now, then what you could reach in 30 days.</p>
+            <ul className="mt-3 flex flex-col gap-2">
+              {metrics.slice(view === 2 ? 0 : 5, view === 2 ? 5 : 10).map((m) => <MetricRow key={m.key} label={m.label} current={m.current} potential={m.potential} note={m.note} />)}
+            </ul>
+          </div>
+        )}
+        {view === 4 && (
           <div className="reveal">
             <h1 className="font-display text-[28px] leading-8">What stands out</h1>
             <h2 className="mt-4 flex items-center gap-2 text-base font-medium"><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />Strengths</h2>

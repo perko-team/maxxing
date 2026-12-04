@@ -1,4 +1,4 @@
-import type { Analysis } from "./types";
+import type { Analysis, Metric } from "./types";
 import { minutesOf, type Answers } from "./questions";
 
 const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
@@ -15,13 +15,29 @@ function promptFor(answers?: Answers, planName?: string) {
 
 const PROMPT = `You are a kind, practical grooming and skincare coach. Look at the selfie and reply with JSON only, no prose, in exactly this shape:
 {"usable":boolean,"reason":string,"overall_score":int 1-100,"perceived_age":int,"symmetry":int 1-100,"skin_health":int 1-100,"jawline":int 1-100,"grooming":int 1-100,"proportions":int 1-100,
-"strengths":[{"name":string,"note":string}],"weaknesses":[{"name":string,"note":string}],
+"overall_potential":int 1-100,"metrics":[{"key":string,"label":string,"current":int 1-100,"potential":int 1-100,"note":string}],"strengths":[{"name":string,"note":string}],"weaknesses":[{"name":string,"note":string}],
 "routine":[{"category":"skin"|"hair"|"jawline"|"style"|"habits","text":string,"frequency":"daily"|"weekly"}]}
-Rules: set usable=false with a short reason if there is not exactly one clear, well-lit face. These numbers are rough estimates, so stay moderate and never harsh. 2-4 strengths, 2-3 weaknesses framed as things to improve, 5-7 routine steps that are safe and small (sleep, sunscreen, cleansing, hair care, posture). No medical claims or diagnoses.`;
+Metrics: give exactly these ten, in this order, with these keys: clarity (Skin clarity), texture (Skin texture), hydration (Hydration), undereye (Under-eye area), symmetry (Symmetry), jawline (Jawline), harmony (Facial harmony), eyes (Eyes), hair (Hair), grooming (Grooming). current is where they are now. potential is what this person could realistically reach in 30 days of the routine, always at least current. Habits can move skin, hydration, under-eye, hair and grooming by up to about 15 points; structural ones (symmetry, jawline, harmony, eyes) move 0 to 5. note is one short plain sentence. overall_potential is at least overall_score. Rules: set usable=false with a short reason if there is not exactly one clear, well-lit face. These numbers are rough estimates, so stay moderate and never harsh. 2-4 strengths, 2-3 weaknesses framed as things to improve, 5-7 routine steps that are safe and small (sleep, sunscreen, cleansing, hair care, posture). No medical claims or diagnoses.`;
 
 function clamp(n: unknown, lo: number, hi: number, fallback: number) {
   const v = typeof n === "number" ? n : Number(n);
   return Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : fallback;
+}
+
+const METRIC_KEYS: [string, string, number][] = [
+  ["clarity", "Skin clarity", 15], ["texture", "Skin texture", 12], ["hydration", "Hydration", 15], ["undereye", "Under-eye area", 12], ["symmetry", "Symmetry", 3],
+  ["jawline", "Jawline", 6], ["harmony", "Facial harmony", 4], ["eyes", "Eyes", 4], ["hair", "Hair", 12], ["grooming", "Grooming", 15],
+];
+
+function metricsFrom(raw: unknown, base: { overall: number; symmetry: number; skin: number; jaw: number; groom: number; harm: number }): Metric[] {
+  const given = Array.isArray(raw) ? (raw as Record<string, unknown>[]) : [];
+  const fallback: Record<string, number> = { clarity: base.skin, texture: base.skin - 3, hydration: base.skin - 2, undereye: base.overall - 4, symmetry: base.symmetry, jawline: base.jaw, harmony: base.harm, eyes: base.overall + 2, hair: base.overall - 2, grooming: base.groom };
+  return METRIC_KEYS.map(([key, label, gain]) => {
+    const g = given.find((m) => m.key === key);
+    const current = clamp(g?.current, 1, 100, Math.min(100, Math.max(1, Math.round(fallback[key]))));
+    const potential = Math.max(current, clamp(g?.potential, 1, 100, Math.min(100, current + Math.round(gain * 0.7))));
+    return { key, label, current, potential: Math.min(potential, 100, current + gain + 4), note: g?.note ? String(g.note).slice(0, 120) : undefined };
+  });
 }
 
 function normalise(raw: Record<string, unknown>): Analysis {
@@ -52,6 +68,12 @@ function normalise(raw: Record<string, unknown>): Analysis {
     strengths: list(raw.strengths),
     weaknesses: list(raw.weaknesses),
     routine: steps,
+    ...(() => {
+      const overall = clamp(raw.overall_score, 1, 100, 60);
+      const metrics = metricsFrom(raw.metrics, { overall, symmetry: clamp(raw.symmetry, 1, 100, 60), skin: clamp(raw.skin_health, 1, 100, 60), jaw: clamp(raw.jawline, 1, 100, 60), groom: clamp(raw.grooming, 1, 100, 60), harm: clamp(raw.proportions, 1, 100, 60) });
+      const avgGain = metrics.reduce((s, m) => s + (m.potential - m.current), 0) / metrics.length;
+      return { metrics, overall_potential: Math.max(overall, clamp(raw.overall_potential, 1, 100, Math.round(overall + avgGain))) };
+    })(),
   };
 }
 
@@ -93,6 +115,12 @@ export function demoAnalysis(seed: number, answers?: Answers): Analysis {
     ],
     weaknesses: [{ name: "Skin routine", note: "Sample text: consistency matters more than products." }],
     routine: demoRoutine(answers),
+    ...(() => {
+      const overall = r(58, 82, 1);
+      const metrics = metricsFrom(undefined, { overall, symmetry: r(60, 88, 5), skin: r(55, 85, 7), jaw: r(52, 88, 9), groom: r(50, 90, 11), harm: r(58, 86, 13) });
+      const avgGain = metrics.reduce((s, m) => s + (m.potential - m.current), 0) / metrics.length;
+      return { metrics, overall_potential: Math.min(100, Math.round(overall + avgGain)) };
+    })(),
     demo: true,
   };
 }

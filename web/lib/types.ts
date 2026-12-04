@@ -1,6 +1,8 @@
 export type Feature = { name: string; note: string };
 export type Step = { category: string; text: string; frequency: "daily" | "weekly" };
 
+export type Metric = { key: string; label: string; current: number; potential: number; note?: string };
+
 export type Analysis = {
   usable: boolean;
   reason?: string;
@@ -11,6 +13,8 @@ export type Analysis = {
   jawline?: number;
   grooming?: number;
   proportions?: number;
+  overall_potential?: number;
+  metrics?: Metric[];
   strengths: Feature[];
   weaknesses: Feature[];
   routine: Step[];
