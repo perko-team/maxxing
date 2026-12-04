@@ -1,7 +1,11 @@
 import type { Analysis } from "./types";
 
 const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
-const MODEL = process.env.NVIDIA_MODEL || "google/gemma-3-12b-it";
+// Comma-separated list, tried in order if a model is unavailable for your key.
+const MODELS = (process.env.NVIDIA_MODEL || "meta/llama-3.2-11b-vision-instruct,google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b")
+  .split(",")
+  .map((m) => m.trim())
+  .filter(Boolean);
 
 const PROMPT = `You are a kind, practical grooming and skincare coach. Look at the selfie and reply with JSON only, no prose, in exactly this shape:
 {"usable":boolean,"reason":string,"overall_score":int 1-100,"perceived_age":int,"symmetry":int 1-100,"skin_health":int 1-100,"jawline":int 1-100,"grooming":int 1-100,"proportions":int 1-100,
@@ -78,26 +82,32 @@ export async function analyseImage(dataUrl: string, seed: number): Promise<Analy
   const key = process.env.NVIDIA_API_KEY;
   if (!key) return demoAnalysis(seed);
 
-  const res = await fetch(ENDPOINT, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      temperature: 0.2,
-      max_tokens: 900,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: PROMPT },
-            { type: "image_url", image_url: { url: dataUrl } },
-          ],
-        },
-      ],
-    }),
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`Model request failed (${res.status})`);
+  let res: Response | undefined;
+  for (const model of MODELS) {
+    res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 900,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: PROMPT },
+              { type: "image_url", image_url: { url: dataUrl } },
+            ],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (res.ok) break;
+    if (res.status === 401 || res.status === 403) throw new Error("API key rejected (check NVIDIA_API_KEY)");
+    console.error(`model ${model} failed with ${res.status}`);
+  }
+  if (!res || !res.ok) throw new Error(`No model worked (last status ${res?.status}). Run: npm run check-key`);
   const body = await res.json();
   const text: string = body?.choices?.[0]?.message?.content ?? "";
   const match = text.match(/\{[\s\S]*\}/);
