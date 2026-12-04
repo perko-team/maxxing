@@ -3,7 +3,7 @@ Onboarding goals quiz,onboarding,should,yes,no,jawline skin hair style
 Selfie capture or upload (front),scan,must,yes,no,web camera or file
 Side-profile photo,scan,could,yes,no,
 Photo quality and face-detected check,scan,must,yes,no,reject blurry or no face
-18+ gate and consent,safety,must,unknown,no,added by us
+Consent and disclaimer (scores are not objective),safety,should,unknown,no,all ages allowed - portfolio project
 Overall attractiveness score,analysis,must,yes,no,AI vision model
 Perceived age estimate,analysis,should,yes,no,
 Strongest and weakest features,analysis,must,yes,no,

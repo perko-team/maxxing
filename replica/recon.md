@@ -100,7 +100,7 @@ See features.csv.
 
 ## Risks to note (not blockers for learning)
 
-- Face photos and the attractiveness score are sensitive data (biometric-like, body-image, minors). Store minimally, delete on request, add 18+ gate and a disclaimer that scores are not objective.
+- Face photos and the attractiveness score are sensitive data (biometric-like, body-image, minors). Portfolio project, open to all ages: store minimally, delete on request, add a short disclaimer that scores are not objective.
 - Store reviews mention billing and refund complaints: a gap to design for.
 
 ## Size
