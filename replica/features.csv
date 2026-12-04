@@ -1,0 +1,27 @@
+feature,area,priority,original,clone,notes
+Onboarding goals quiz,onboarding,should,yes,no,jawline skin hair style
+Selfie capture or upload (front),scan,must,yes,no,web camera or file
+Side-profile photo,scan,could,yes,no,
+Photo quality and face-detected check,scan,must,yes,no,reject blurry or no face
+18+ gate and consent,safety,must,unknown,no,added by us
+Overall attractiveness score,analysis,must,yes,no,AI vision model
+Perceived age estimate,analysis,should,yes,no,
+Strongest and weakest features,analysis,must,yes,no,
+Symmetry and skin health,analysis,should,yes,no,
+Glow-up routine generation,routine,must,yes,no,
+Daily to-do list with checkoff,routine,must,yes,no,
+Streak and progress,routine,could,unknown,no,
+Advice: jawline skin hair style,advice,should,yes,no,
+Re-scan and compare over time,progress,should,unknown,no,
+Ask AI Q&A chat,chat,could,yes,no,
+Account and saved results,account,must,yes,no,
+Delete my data and photos,safety,must,unknown,no,added by us
+Paywall and plans,monetisation,could,yes,no,stub only
+Restore purchase / web-to-app login,monetisation,skip,yes,no,reviews complain of this
+Haircut preview,phase2,could,yes,no,image generation
+Virtual clothing try-on,phase2,skip,yes,no,out of core
+10/10 look preview,phase2,skip,yes,no,out of core
+Ethnicity and ancestry report,phase2,skip,yes,no,sensitive and out of core
+Personality report,phase2,skip,yes,no,out of core
+Partner DNA test,partner,skip,yes,no,partner deal
+Expert routines,routine,could,yes,no,
