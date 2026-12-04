@@ -26,3 +26,4 @@ design-taste-frontend pass 2026-12-04 (started fresh at the user's request): lan
 
 One-screen pass 2026-12-04: every screen now fits one phone screen with no vertical scroll (checked at 390x664). New /start flow: 15 one-per-screen questions (12 shape the plan and the AI prompt, 3 are commitment and motivation questions), a short 'building your plan' step, plan naming with suggestions, a ready summary, then the selfie. Results are three short panes with Next. Landing page sections removed. Plan name and answers live in localStorage and go to the model with the photo.
 - Metrics: ten current-vs-potential metrics (2 panes), dial ghost arc, radar potential outline; results now 5 panes, no vertical scroll verified at 390x664.
+- Onboarding quiz expanded from 15 to 37 questions (skin, sleep, diet, hair, posture, habits, motivation); all feed the model prompt; no overflow at 390x664.
