@@ -25,3 +25,6 @@ Ethnicity and ancestry report,phase2,skip,yes,no,sensitive and out of core
 Personality report,phase2,skip,yes,no,out of core
 Partner DNA test,partner,skip,yes,no,partner deal
 Expert routines,routine,could,yes,no,
+Onboarding quiz (15 questions) that personalises the plan and the AI prompt,onboarding,must,unknown,yes,"one question per screen, answers sent to the model"
+Name your plan,onboarding,should,unknown,yes,personalisation effect
+Building-your-plan step and plan summary,onboarding,should,unknown,yes,commitment effect

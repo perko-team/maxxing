@@ -6,7 +6,7 @@ const MAX_BYTES = 4_000_000;
 
 // Stateless on purpose: the photo is sent to the model and never stored or logged.
 export async function POST(req: Request) {
-  let body: { image?: string };
+  let body: { image?: string; answers?: Record<string, string | string[]>; planName?: string };
   try {
     body = await req.json();
   } catch {
@@ -21,7 +21,8 @@ export async function POST(req: Request) {
   }
   try {
     const seed = image.length ^ image.charCodeAt(image.length >> 1);
-    const analysis = await analyseImage(image, Math.abs(seed));
+    const planName = typeof body.planName === "string" ? body.planName.slice(0, 40) : undefined;
+    const analysis = await analyseImage(image, Math.abs(seed), body.answers, planName);
     return NextResponse.json({ analysis });
   } catch (e) {
     console.error("analyze failed:", e instanceof Error ? e.message : "unknown");

@@ -1,4 +1,5 @@
 import type { Analysis } from "./types";
+import { minutesOf, type Answers } from "./questions";
 
 const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 // Comma-separated list, tried in order if a model is unavailable for your key.
@@ -6,6 +7,11 @@ const MODELS = (process.env.NVIDIA_MODEL || "google/gemma-3-12b-it,nvidia/nemotr
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
+
+function promptFor(answers?: Answers, planName?: string) {
+  const ctx = answers ? `\nThe person told us about themselves (use it to personalise the routine, never to change the scores): ${JSON.stringify(answers)}. Their plan is called "${planName ?? "My plan"}". Write routine steps that fit ${minutesOf(answers)} minutes a day in total.` : "";
+  return PROMPT + ctx;
+}
 
 const PROMPT = `You are a kind, practical grooming and skincare coach. Look at the selfie and reply with JSON only, no prose, in exactly this shape:
 {"usable":boolean,"reason":string,"overall_score":int 1-100,"perceived_age":int,"symmetry":int 1-100,"skin_health":int 1-100,"jawline":int 1-100,"grooming":int 1-100,"proportions":int 1-100,
@@ -49,8 +55,28 @@ function normalise(raw: Record<string, unknown>): Analysis {
   };
 }
 
+function demoRoutine(a?: Answers): Analysis["routine"] {
+  const goals = Array.isArray(a?.goals) ? (a!.goals as string[]) : [];
+  const steps: Analysis["routine"] = [];
+  const skin = String(a?.skin ?? "");
+  steps.push({ category: "skin", text: skin === "Dry" ? "Cleanse gently, then apply a rich moisturiser." : skin === "Oily" ? "Wash with a gel cleanser, then a light oil-free moisturiser." : "Wash your face gently morning and evening.", frequency: "daily" });
+  if (a?.sun !== "Every day") steps.push({ category: "skin", text: "Apply sunscreen before going out.", frequency: "daily" });
+  if (a?.water !== "More than 2 litres") steps.push({ category: "habits", text: "Drink a glass of water with each meal.", frequency: "daily" });
+  if (a?.sleep === "Under 5 hours" || a?.sleep === "5 to 6 hours") steps.push({ category: "habits", text: "Go to bed 30 minutes earlier tonight.", frequency: "daily" });
+  if (goals.includes("Sharper jawline")) steps.push({ category: "jawline", text: "Check your posture: chin level, shoulders back.", frequency: "daily" });
+  if (goals.includes("Healthier hair") || a?.hair === "Thinning") steps.push({ category: "hair", text: "Massage your scalp for two minutes.", frequency: "daily" });
+  if (goals.includes("Look more rested")) steps.push({ category: "skin", text: "Cold splash on your eyes after waking.", frequency: "daily" });
+  if (goals.includes("Better style")) steps.push({ category: "style", text: "Lay out tomorrow's outfit tonight.", frequency: "daily" });
+  steps.push({ category: "habits", text: "Aim for 7 to 9 hours of sleep.", frequency: "daily" });
+  steps.push({ category: "hair", text: "Wash and condition your hair.", frequency: "weekly" });
+  const m = a ? minutesOf(a) : 10;
+  const count = m === 5 ? 3 : m === 20 ? 6 : 5;
+  const daily = steps.filter((s) => s.frequency === "daily").slice(0, count);
+  return [...daily, ...steps.filter((s) => s.frequency === "weekly")];
+}
+
 /** Demo result used when no API key is set, so the app still runs end to end. */
-export function demoAnalysis(seed: number): Analysis {
+export function demoAnalysis(seed: number, answers?: Answers): Analysis {
   const r = (a: number, b: number, k: number) => a + ((seed >> k) % (b - a + 1));
   return {
     usable: true,
@@ -66,21 +92,14 @@ export function demoAnalysis(seed: number): Analysis {
       { name: "Face balance", note: "Sample text: add an NVIDIA_API_KEY for a real analysis." },
     ],
     weaknesses: [{ name: "Skin routine", note: "Sample text: consistency matters more than products." }],
-    routine: [
-      { category: "skin", text: "Wash your face gently morning and evening.", frequency: "daily" },
-      { category: "skin", text: "Apply sunscreen before going out.", frequency: "daily" },
-      { category: "habits", text: "Drink water through the day.", frequency: "daily" },
-      { category: "habits", text: "Aim for 7 to 9 hours of sleep.", frequency: "daily" },
-      { category: "jawline", text: "Check your posture: chin level, shoulders back.", frequency: "daily" },
-      { category: "hair", text: "Wash and condition your hair.", frequency: "weekly" },
-    ],
+    routine: demoRoutine(answers),
     demo: true,
   };
 }
 
-export async function analyseImage(dataUrl: string, seed: number): Promise<Analysis> {
+export async function analyseImage(dataUrl: string, seed: number, answers?: Answers, planName?: string): Promise<Analysis> {
   const key = process.env.NVIDIA_API_KEY;
-  if (!key) return demoAnalysis(seed);
+  if (!key) return demoAnalysis(seed, answers);
 
   let res: Response | undefined;
   for (const model of MODELS) {
@@ -95,7 +114,7 @@ export async function analyseImage(dataUrl: string, seed: number): Promise<Analy
           {
             role: "user",
             content: [
-              { type: "text", text: PROMPT },
+              { type: "text", text: promptFor(answers, planName) },
               { type: "image_url", image_url: { url: dataUrl } },
             ],
           },
