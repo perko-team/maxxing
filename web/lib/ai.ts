@@ -2,7 +2,7 @@ import type { Analysis } from "./types";
 
 const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 // Comma-separated list, tried in order if a model is unavailable for your key.
-const MODELS = (process.env.NVIDIA_MODEL || "meta/llama-3.2-11b-vision-instruct,google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b")
+const MODELS = (process.env.NVIDIA_MODEL || "google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);

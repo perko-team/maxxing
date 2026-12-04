@@ -13,7 +13,7 @@ if (!key) { console.error("NVIDIA_API_KEY is not set. Put it in web/.env.local")
 
 // 1x1 white PNG, enough to test that a model accepts images
 const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
-const models = (process.env.NVIDIA_MODEL || "meta/llama-3.2-11b-vision-instruct,google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b").split(",").map((s) => s.trim());
+const models = (process.env.NVIDIA_MODEL || "google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b").split(",").map((s) => s.trim());
 
 let ok = 0;
 for (const model of models) {
