@@ -22,7 +22,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
     setAll(listScans());
   }, [id]);
 
-  if (scan === undefined) return <div className="mt-10 h-48 animate-pulse rounded-xl bg-surface" aria-label="Loading results" />;
+  if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label="Loading results" />;
   if (scan === null) return <EmptyState title="We could not find that scan." action={<LinkButton href="/scan">Start a new scan</LinkButton>} />;
 
   const a = scan.analysis;
@@ -33,9 +33,9 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
   const d = (ms: number) => ({ ["--d" as string]: `${ms}ms` });
 
   return (
-    <div className="pt-6">
+    <div className="mx-auto max-w-md px-4 pb-16 pt-6">
       {a.demo && (
-        <p className="mb-6 flex gap-2 rounded-lg border border-border bg-surface p-3 text-[13px] leading-5 text-muted" role="note">
+        <p className="mb-6 flex gap-2 rounded-md border border-border bg-surface p-3 text-[13px] leading-5 text-muted" role="note">
           <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
           Demo result with sample numbers. Add an NVIDIA_API_KEY on the server for a real analysis.
         </p>
@@ -51,7 +51,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
         </div>
       </div>
 
-      <section className="reveal mt-8 rounded-xl border border-border bg-surface p-4" style={d(60)} aria-label="Radar">
+      <section className="reveal mt-8 rounded-md border border-border bg-surface p-4" style={d(60)} aria-label="Radar">
         <Radar axes={axes} previous={prev ? axesOf(prev.analysis).map((x) => x.value) : undefined} />
         {prev && <p className="mt-2 text-center text-[13px] text-faint">Dashed line: your previous scan</p>}
       </section>
@@ -61,7 +61,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
       </section>
 
       {trend.length > 1 && (
-        <section className="reveal mt-8 rounded-xl border border-border bg-surface p-4" style={d(180)}>
+        <section className="reveal mt-8 rounded-md border border-border bg-surface p-4" style={d(180)}>
           <h2 className="text-sm text-muted">Overall score over time</h2>
           <div className="mt-2"><TrendLine points={trend} /></div>
         </section>
@@ -71,7 +71,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
         <h2 className="flex items-center gap-2 text-base font-medium"><span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />Strengths</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {a.strengths.map((f, i) => (
-            <li key={i} className="rounded-lg border border-border bg-surface p-3 text-sm"><strong className="font-medium">{f.name}</strong> <span className="text-muted">{f.note}</span></li>
+            <li key={i} className="rounded-md border border-border bg-surface p-3 text-sm"><strong className="font-medium">{f.name}</strong> <span className="text-muted">{f.note}</span></li>
           ))}
         </ul>
       </section>
@@ -79,7 +79,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
         <h2 className="flex items-center gap-2 text-base font-medium"><span className="h-1.5 w-1.5 rounded-full bg-warning" aria-hidden="true" />To work on</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {a.weaknesses.map((f, i) => (
-            <li key={i} className="rounded-lg border border-border bg-surface p-3 text-sm"><strong className="font-medium">{f.name}</strong> <span className="text-muted">{f.note}</span></li>
+            <li key={i} className="rounded-md border border-border bg-surface p-3 text-sm"><strong className="font-medium">{f.name}</strong> <span className="text-muted">{f.note}</span></li>
           ))}
         </ul>
       </section>

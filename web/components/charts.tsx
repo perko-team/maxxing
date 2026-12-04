@@ -44,7 +44,7 @@ export function FeatureBar({ label, value }: { label: string; value: number }) {
     <div>
       <div className="flex justify-between text-sm">
         <span>{label}</span>
-        <span className="figure font-mono text-muted" aria-label={`${value} out of 100`}>{shown}</span>
+        <span className="figure text-muted" aria-label={`${value} out of 100`}>{shown}</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
         <div className="h-full rounded-full bg-muted" style={{ width: mounted ? `${value}%` : 0, transition: "width 800ms cubic-bezier(.22,1,.36,1)" }} />
@@ -142,7 +142,7 @@ export function ProgressRing({ done, total, size = 64 }: { done: number; total: 
           style={{ transition: "stroke-dashoffset 400ms cubic-bezier(.22,1,.36,1)" }}
         />
       </svg>
-      <div className="figure absolute inset-0 flex items-center justify-center font-mono text-sm" aria-hidden="true">{done}/{total}</div>
+      <div className="figure absolute inset-0 flex items-center justify-center text-sm" aria-hidden="true">{done}/{total}</div>
     </div>
   );
 }

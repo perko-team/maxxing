@@ -11,7 +11,7 @@ export default function Routine() {
   const date = todayKey();
   useEffect(() => setScan(latestScan() ?? null), []);
 
-  if (scan === undefined) return <div className="mt-10 h-48 animate-pulse rounded-lg bg-surface" aria-label="Loading routine" />;
+  if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label="Loading routine" />;
   if (scan === null) {
     return <EmptyState title="No routine yet. Scan first and we will build one." action={<LinkButton href="/scan">Start a scan</LinkButton>} />;
   }
@@ -22,7 +22,7 @@ export default function Routine() {
   const doneCount = today.filter(({ i }) => isTaskDone(scan.id, date, i)).length;
 
   return (
-    <div className="pt-6">
+    <div className="mx-auto max-w-md px-4 pb-16 pt-6">
       <div className="flex items-center gap-4">
         <ProgressRing done={doneCount} total={today.length} />
         <div>
@@ -38,7 +38,7 @@ export default function Routine() {
           const done = isTaskDone(scan.id, date, i);
           return (
             <li key={i}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface p-3 transition-colors duration-150 hover:bg-raised">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border bg-surface p-3 transition-colors duration-150 hover:bg-raised">
                 <input
                   type="checkbox"
                   className="mt-1 h-5 w-5 accent-[var(--color-accent)]"

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-medium transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[15px] font-medium transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const variants = {
   primary: "bg-accent text-on-accent hover:opacity-90",
   secondary: "border border-border bg-raised text-text hover:bg-border",
@@ -33,7 +33,7 @@ export function LinkButton({ href, variant = "primary", children }: { href: stri
 
 export function Disclaimer() {
   return (
-    <p className="rounded-lg border border-border bg-surface p-4 text-[13px] leading-5 text-muted">
+    <p className="rounded-md border border-border bg-surface p-4 text-[13px] leading-5 text-muted">
       These scores are an AI estimate, not an objective measure of you. Use them as a starting point for small habits.
     </p>
   );
@@ -41,9 +41,11 @@ export function Disclaimer() {
 
 export function EmptyState({ title, action }: { title: string; action: ReactNode }) {
   return (
-    <div className="mt-10 rounded-xl border border-border bg-surface p-6 text-center">
-      <p className="mb-4">{title}</p>
-      {action}
+    <div className="mx-auto mt-10 max-w-md px-4">
+      <div className="rounded-md bg-surface p-6 text-center">
+        <p className="mb-4">{title}</p>
+        {action}
+      </div>
     </div>
   );
 }
