@@ -62,7 +62,7 @@ export default function ScanPage() {
 
   return (
     <div className="pt-6">
-      <h1 className="text-xl font-semibold">Add a selfie</h1>
+      <h1 className="text-xl font-medium">Add a selfie</h1>
       <p className="mt-2 text-sm text-muted">
         Face the light, look straight at the camera, one person only. The photo is not stored.
       </p>
@@ -77,12 +77,12 @@ export default function ScanPage() {
         onChange={(e) => onFile(e.target.files?.[0])}
       />
 
-      <div className="relative mt-4 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-lg border border-border bg-surface shadow-card">
+      <div className="relative mt-4 flex aspect-[3/4] items-center justify-center overflow-hidden rounded-xl border border-border bg-surface">
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Your selfie preview" className="h-full w-full object-cover" />
         ) : (
-          <p className="mono px-6 text-center text-xs uppercase text-muted">{"// awaiting input"}</p>
+          <p className="px-6 text-center text-sm text-faint">No photo yet</p>
         )}
         {state === "loading" && <ScanOverlay />}
       </div>

@@ -26,8 +26,8 @@ export default function Routine() {
       <div className="flex items-center gap-4">
         <ProgressRing done={doneCount} total={today.length} />
         <div>
-          <h1 className="text-xl font-semibold">Today</h1>
-          <p className="mono text-xs uppercase text-muted" aria-live="polite">
+          <h1 className="font-display text-[32px] leading-9">Today</h1>
+          <p className="text-sm text-muted" aria-live="polite">
             {doneCount === today.length && today.length > 0 ? "All done. Nice." : `${today.length - doneCount} to go`}
           </p>
         </div>
@@ -38,7 +38,7 @@ export default function Routine() {
           const done = isTaskDone(scan.id, date, i);
           return (
             <li key={i}>
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-border bg-surface p-3 transition-colors hover:border-accent">
+              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface p-3 transition-colors duration-150 hover:bg-raised">
                 <input
                   type="checkbox"
                   className="mt-1 h-5 w-5 accent-[var(--color-accent)]"
@@ -49,7 +49,7 @@ export default function Routine() {
                   }}
                 />
                 <span className={done ? "text-muted line-through" : ""}>
-                  <span className="mono mr-2 rounded-sm border border-border px-2 py-0.5 text-xs uppercase text-accent">{s.category}</span>
+                  <span className="mr-2 rounded-sm bg-raised px-1.5 py-0.5 text-xs capitalize text-muted">{s.category}</span>
                   {s.text}
                 </span>
               </label>
@@ -58,7 +58,7 @@ export default function Routine() {
         })}
       </ul>
 
-      <h2 className="mono mt-8 text-xs uppercase text-muted">Full plan</h2>
+      <h2 className="mt-8 text-base font-medium">Full plan</h2>
       <ol className="mt-2 list-decimal pl-5 text-sm text-muted">
         {steps.map((s, i) => (
           <li key={i} className="mt-1">{s.text} <span className="text-xs">({s.frequency})</span></li>

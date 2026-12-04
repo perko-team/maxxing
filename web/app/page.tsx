@@ -1,38 +1,44 @@
 import { LinkButton } from "@/components/ui";
-import { Radar } from "@/components/charts";
+import { Radar, ScoreDial } from "@/components/charts";
 
 export default function Home() {
+  const d = (ms: number) => ({ ["--d" as string]: `${ms}ms` });
   return (
-    <div className="pt-8">
-      <p className="mono reveal text-xs uppercase text-accent" style={{ ["--d" as string]: "0ms" }}>
-        <span className="dot-pulse">●</span> Face check-in / v1
-      </p>
-      <h1 className="reveal mt-3 text-[40px] font-bold leading-[44px]" style={{ ["--d" as string]: "100ms" }}>
-        Scan. <span className="glow-text text-accent">Measure.</span> Level up.
+    <div className="pt-12">
+      <h1 className="reveal font-display text-[44px] leading-[46px]" style={d(0)}>
+        A clear read on your face, and a small plan for today
       </h1>
-      <p className="reveal mt-4 text-muted" style={{ ["--d" as string]: "200ms" }}>
-        One selfie in, a friendly AI read on your skin and features out, then a small daily plan. Your photo is analysed and thrown away. It is never saved.
+      <p className="reveal mt-4 max-w-[36rem] text-[17px] leading-7 text-muted" style={d(60)}>
+        Take one selfie. You get an AI estimate of your skin and features, then a short daily routine. The photo is analysed and deleted, never stored.
       </p>
-
-      <div className="orb reveal mt-8 rounded-lg border border-border bg-surface p-4 shadow-card" style={{ ["--d" as string]: "300ms" }}>
-        <Radar
-          size={260}
-          axes={[
-            { label: "Symmetry", value: 78 },
-            { label: "Skin", value: 64 },
-            { label: "Jawline", value: 71 },
-            { label: "Grooming", value: 58 },
-            { label: "Harmony", value: 83 },
-          ]}
-        />
-        <p className="mono mt-2 text-center text-xs uppercase text-muted">sample output</p>
-      </div>
-
-      <div className="reveal mt-8 flex flex-col gap-3" style={{ ["--d" as string]: "450ms" }}>
+      <div className="reveal mt-8 flex flex-col gap-3 sm:flex-row" style={d(120)}>
         <LinkButton href="/scan">Start a scan</LinkButton>
         <LinkButton href="/routine" variant="secondary">My routine</LinkButton>
       </div>
-      <p className="mono mt-8 text-xs text-muted">Portfolio project. AI estimate, not medical advice.</p>
+
+      <figure className="reveal mt-12 rounded-xl border border-border bg-surface p-4" style={d(180)}>
+        <div className="flex items-center gap-4">
+          <ScoreDial value={72} label="overall" size={120} />
+          <div className="text-sm">
+            <p className="text-faint">Perceived age</p>
+            <p className="figure text-[28px] leading-8">26</p>
+          </div>
+        </div>
+        <div className="mt-4">
+          <Radar
+            size={260}
+            axes={[
+              { label: "Symmetry", value: 78 },
+              { label: "Skin", value: 64 },
+              { label: "Jawline", value: 71 },
+              { label: "Grooming", value: 58 },
+              { label: "Harmony", value: 83 },
+            ]}
+          />
+        </div>
+        <figcaption className="mt-2 text-center text-[13px] text-faint">Example result</figcaption>
+      </figure>
+      <p className="mt-8 text-[13px] text-faint">A portfolio project. An AI estimate, not medical advice.</p>
     </div>
   );
 }

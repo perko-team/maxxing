@@ -19,3 +19,5 @@ Not yet verified: a real model call (no NVIDIA key in this session; endpoint rea
 Tested: lint, tsc, build, Playwright flow at 390px (upload -> analyse -> results -> tick task -> reload keeps state), no console errors. Screenshots in `clone-screens/`.
 
 Design pass 2026-12-04: dark biometric-lab theme (cyan), animated radar chart, count-up score dial, animated bars, score trend line, progress ring, scan overlay. Respects prefers-reduced-motion. Tokens updated, 0 AA failures.
+
+Unslop pass 2026-12-04 (direction: warm and calm): flat warm-graphite ramp, one coral accent, no glow, no gradients, no grid, no uppercase mono labels, serif display headline (Instrument Serif) + Instrument Sans + Geist Mono for figures only, ruler ticks as signature, smooth radar with previous scan as dashed neutral, neutral bars, loops removed (scan overlay kept, it is live). Tokens updated, 0 AA failures. Unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.

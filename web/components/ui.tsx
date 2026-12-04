@@ -1,11 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const base =
-  "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-base font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  "inline-flex min-h-11 items-center justify-center rounded-lg px-4 text-[15px] font-medium transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
 const variants = {
-  primary: "bg-accent text-on-accent shadow-[0_0_24px_rgba(34,211,238,.35)] hover:opacity-90",
-  secondary: "bg-surface border border-border text-text hover:bg-border",
-  ghost: "text-accent hover:bg-surface",
+  primary: "bg-accent text-on-accent hover:opacity-90",
+  secondary: "border border-border bg-raised text-text hover:bg-border",
+  ghost: "text-muted hover:text-text",
   danger: "bg-danger text-on-accent hover:opacity-90",
 };
 
@@ -23,15 +23,7 @@ export function Button({
   );
 }
 
-export function LinkButton({
-  href,
-  variant = "primary",
-  children,
-}: {
-  href: string;
-  variant?: keyof typeof variants;
-  children: ReactNode;
-}) {
+export function LinkButton({ href, variant = "primary", children }: { href: string; variant?: keyof typeof variants; children: ReactNode }) {
   return (
     <a href={href} className={`${base} ${variants[variant]}`}>
       {children}
@@ -41,7 +33,7 @@ export function LinkButton({
 
 export function Disclaimer() {
   return (
-    <p className="mono rounded-md border border-border bg-surface p-3 text-xs text-muted">
+    <p className="rounded-lg border border-border bg-surface p-4 text-[13px] leading-5 text-muted">
       These scores are an AI estimate, not an objective measure of you. Use them as a starting point for small habits.
     </p>
   );
@@ -49,8 +41,8 @@ export function Disclaimer() {
 
 export function EmptyState({ title, action }: { title: string; action: ReactNode }) {
   return (
-    <div className="mt-10 rounded-lg border border-border bg-surface p-6 text-center">
-      <p className="mb-4 text-base">{title}</p>
+    <div className="mt-10 rounded-xl border border-border bg-surface p-6 text-center">
+      <p className="mb-4">{title}</p>
       {action}
     </div>
   );
