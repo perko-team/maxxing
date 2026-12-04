@@ -1,0 +1,19 @@
+# Build log
+
+App: `web/` (Next.js 15, Tailwind 4). Run: `cd web && npm run dev`. Optional env: `NVIDIA_API_KEY`, `NVIDIA_MODEL` (default google/gemma-3-12b-it, NVIDIA NIM OpenAI-compatible API). Without a key the app returns clearly labelled demo numbers.
+
+Decisions: data layer is browser localStorage (fake layer, no Supabase yet); photos are resized client-side, sent to /api/analyze and never stored; scan, routine and tasks are combined into fewer pages than the recon inventory.
+
+| ID | date | status | missing / notes |
+| --- | --- | --- | --- |
+| S01 welcome | 2026-12-04 | done | |
+| S03 capture | 2026-12-04 | partial | file/camera input only, no live camera guide overlay, side photo not built |
+| S04 loading | 2026-12-04 | done | button + status text, not a separate screen |
+| S06 score | 2026-12-04 | done | |
+| S07 analysis | 2026-12-04 | partial | on the same page as S06 |
+| S08 routine | 2026-12-04 | done | on /routine with S09 |
+| S09 daily tasks | 2026-12-04 | done | weekly steps show on Sundays |
+| S02, S05, S10, S11, S12 | - | not started | quiz, paywall stub, advice, settings, chat |
+
+Not yet verified: a real model call (no NVIDIA key in this session; endpoint reachable). Model name may need changing to one your key can use.
+Tested: lint, tsc, build, Playwright flow at 390px (upload -> analyse -> results -> tick task -> reload keeps state), no console errors. Screenshots in `clone-screens/`.
