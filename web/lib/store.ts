@@ -23,6 +23,15 @@ function write(key: string, value: unknown) {
   }
 }
 
+/** crypto.randomUUID only exists on https and localhost, so a phone on http://192.168.x.x needs a fallback. */
+function newId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export function listScans(): Scan[] {
   return read<Scan[]>(SCANS, []);
 }
@@ -33,7 +42,7 @@ export function latestScan(): Scan | undefined {
   return listScans()[0];
 }
 export function saveScan(analysis: Analysis): Scan {
-  const scan: Scan = { id: crypto.randomUUID(), createdAt: new Date().toISOString(), analysis };
+  const scan: Scan = { id: newId(), createdAt: new Date().toISOString(), analysis };
   write(SCANS, [scan, ...listScans()].slice(0, 20));
   return scan;
 }
