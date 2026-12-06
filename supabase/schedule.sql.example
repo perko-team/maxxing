@@ -1,0 +1,26 @@
+-- Run this ONCE in the Supabase SQL editor, after deploying the send-reminders function.
+-- Replace the three placeholders first. Do not commit your real values.
+--   <PROJECT_REF>   the part before .supabase.co in your project URL
+--   <CRON_SECRET>   a long random string. The same value goes into the function secret CRON_SECRET.
+
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
+select vault.create_secret('<CRON_SECRET>', 'glowlab_cron_secret');
+
+select cron.schedule(
+  'glowlab-send-reminders',
+  '*/15 * * * *',
+  $$
+  select net.http_post(
+    url := 'https://<PROJECT_REF>.supabase.co/functions/v1/send-reminders',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'glowlab_cron_secret')
+    ),
+    body := '{}'::jsonb
+  );
+  $$
+);
+
+-- To stop it later:  select cron.unschedule('glowlab-send-reminders');

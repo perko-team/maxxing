@@ -1,0 +1,30 @@
+feature,area,priority,original,clone,notes
+Onboarding goals quiz,onboarding,should,yes,no,jawline skin hair style
+Selfie capture or upload (front),scan,must,yes,yes,web camera or file; file upload / camera on mobile
+Side-profile photo,scan,could,yes,no,
+Photo quality and face-detected check,scan,must,yes,partial,reject blurry or no face; model returns usable=false; no client face check yet
+Consent and disclaimer (scores are not objective),safety,should,unknown,partial,all ages allowed - portfolio project; disclaimer shown; no consent screen
+Overall attractiveness score,analysis,must,yes,yes,"AI vision model; NVIDIA vision model, demo fallback without key"
+Perceived age estimate,analysis,should,yes,yes,
+Strongest and weakest features,analysis,must,yes,yes,
+Symmetry and skin health,analysis,should,yes,partial,"single score each, no detail screen"
+Glow-up routine generation,routine,must,yes,yes,
+Daily to-do list with checkoff,routine,must,yes,yes,stored in localStorage
+Streak and progress,routine,could,unknown,no,
+Advice: jawline skin hair style,advice,should,yes,no,
+Re-scan and compare over time,progress,should,unknown,no,
+Ask AI Q&A chat,chat,could,yes,no,
+Account and saved results,account,must,yes,partial,"localStorage, no accounts yet"
+Delete my data and photos,safety,must,unknown,partial,added by us; deletes local data; photos never stored
+Paywall and plans,monetisation,could,yes,no,stub only
+Restore purchase / web-to-app login,monetisation,skip,yes,no,reviews complain of this
+Haircut preview,phase2,could,yes,no,image generation
+Virtual clothing try-on,phase2,skip,yes,no,out of core
+10/10 look preview,phase2,skip,yes,no,out of core
+Ethnicity and ancestry report,phase2,skip,yes,no,sensitive and out of core
+Personality report,phase2,skip,yes,no,out of core
+Partner DNA test,partner,skip,yes,no,partner deal
+Expert routines,routine,could,yes,no,
+Onboarding quiz (15 questions) that personalises the plan and the AI prompt,onboarding,must,unknown,yes,"one question per screen, answers sent to the model"
+Name your plan,onboarding,should,unknown,yes,personalisation effect
+Building-your-plan step and plan summary,onboarding,should,unknown,yes,commitment effect
