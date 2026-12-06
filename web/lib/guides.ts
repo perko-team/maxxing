@@ -24,3 +24,17 @@ export function guideFor(step: Step): Guide {
     minutes: step.minutes ?? hit?.guide.minutes ?? 3,
   };
 }
+
+/** One small tip a day, in a fixed order so it only changes at midnight. */
+export const TIPS = [
+  "Put moisturiser on while your skin is still slightly damp.",
+  "Change your pillowcase every week or so.",
+  "Lukewarm water is kinder to skin than hot.",
+  "Keep your phone screen clean. It touches your face all day.",
+  "Do not pick at spots. It leaves marks that last longer than the spot.",
+  "Sunscreen goes on even on cloudy days.",
+  "Eat something with protein at breakfast. It keeps energy steady.",
+  "Look up from your screen for 20 seconds every 20 minutes.",
+  "Pat your face dry. Rubbing irritates.",
+  "A short walk in daylight helps you sleep better that night.",
+];

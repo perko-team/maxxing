@@ -32,3 +32,4 @@ One-screen pass 2026-12-04: every screen now fits one phone screen with no verti
 - Progress meter now fills per completed task across the 30 days.
 - Quiz: fact cards with cited sources and personal lines from the user's own answers, slider question, hold-to-commit.
 - After the first measurement the app opens on the plan. Profile page: rename plan, start new plan, delete data, measure again.
+- Plan home: time-of-day greeting, status line, task meter, stats, six rewards, daily tip, celebration dialog when a day is cleared or a reward unlocks. Landing: greeting and three-point summary.

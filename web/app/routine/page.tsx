@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, EmptyState, LinkButton } from "@/components/ui";
 import { dayLogs, isTaskDone, latestScan, saveDay, setTaskDone, todayKey, type DayLog } from "@/lib/store";
 import { getProfile } from "@/lib/profile";
-import { guideFor } from "@/lib/guides";
+import { guideFor, TIPS } from "@/lib/guides";
 import type { Scan, Step } from "@/lib/types";
 
 const DAYS = 30;
@@ -16,73 +16,106 @@ const atMidnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 const tasksOn = (steps: Step[], d: Date) =>
   steps.map((s, i) => ({ s, i })).filter(({ s }) => s.frequency === "daily" || d.getDay() === 0).slice(0, 6);
 
-type Status = "done" | "partial" | "missed" | "today" | "future";
+const greeting = (h: number) => (h < 5 ? "Still up?" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : h < 22 ? "Good evening" : "Good night");
+
+type Badge = { id: string; label: string; hint: string; earned: boolean };
 
 export default function Routine() {
   const [scan, setScan] = useState<Scan | null | undefined>(undefined);
   const [plan, setPlan] = useState<string>();
-  const [start, setStart] = useState<Date>(() => atMidnight(new Date()));
+  const [startIso, setStartIso] = useState<string>();
   const [logs, setLogs] = useState<Record<string, DayLog>>({});
-  const [open, setOpen] = useState<number | null>(null);
-  const [, bump] = useState(0);
-  const now = atMidnight(new Date());
-  const date = todayKey();
 
   useEffect(() => {
     const s = latestScan() ?? null;
     const p = getProfile();
     setScan(s);
     setPlan(p?.planName);
-    setStart(atMidnight(new Date(p?.createdAt ?? s?.createdAt ?? Date.now())));
+    setStartIso(p?.createdAt ?? s?.createdAt ?? new Date().toISOString());
     setLogs(dayLogs());
   }, []);
 
-  useEffect(() => {
-    if (open === null) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-
-  const steps = useMemo(() => scan?.analysis.routine ?? [], [scan]);
-  const today = tasksOn(steps, now);
-  const dayNo = Math.min(DAYS, Math.max(1, Math.floor((now.getTime() - start.getTime()) / DAY_MS) + 1));
-  const finished = Math.floor((now.getTime() - start.getTime()) / DAY_MS) + 1 > DAYS;
-
-  const statuses: Status[] = useMemo(
-    () =>
-      Array.from({ length: DAYS }, (_, k) => {
-        if (k + 1 === dayNo && !finished) return "today";
-        if (k + 1 > dayNo) return "future";
-        const log = logs[todayKey(new Date(start.getTime() + k * DAY_MS))];
-        if (log && log.total > 0 && log.done >= log.total) return "done";
-        if (log && log.done > 0) return "partial";
-        return "missed";
-      }),
-    [logs, dayNo, finished, start],
-  );
-
   if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label="Loading plan" />;
-  if (scan === null) {
+  if (scan === null || !startIso) {
     return <EmptyState title="No plan yet. Answer a few questions and we will build one." action={<LinkButton href="/start">Build my plan</LinkButton>} />;
   }
+  return <Home scan={scan} plan={plan} startIso={startIso} initialLogs={logs} />;
+}
+
+function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string; startIso: string; initialLogs: Record<string, DayLog> }) {
+  const [logs, setLogs] = useState(initialLogs);
+  const [open, setOpen] = useState<number | null>(null);
+  const [cheer, setCheer] = useState<{ allDone: boolean; badges: Badge[] } | null>(null);
+  const [, bump] = useState(0);
+  const [hour] = useState(() => new Date().getHours());
+
+  const start = useMemo(() => atMidnight(new Date(startIso)), [startIso]);
+  const now = atMidnight(new Date());
+  const date = todayKey();
+  const steps = scan.analysis.routine;
+  const today = tasksOn(steps, now);
+  const elapsed = Math.floor((now.getTime() - start.getTime()) / DAY_MS);
+  const dayNo = Math.min(DAYS, Math.max(1, elapsed + 1));
+  const finished = elapsed + 1 > DAYS;
 
   const doneCount = today.filter(({ i }) => isTaskDone(scan.id, date, i)).length;
   const todayDone = today.length > 0 && doneCount === today.length;
+  const minutes = today.reduce((n, { s }) => n + guideFor(s).minutes, 0);
+
   // The meter counts tasks, not days: every checked task moves it.
   let planned = 0;
   let finishedTasks = 0;
+  const fullDay: boolean[] = [];
   for (let k = 0; k < DAYS; k++) {
     const d = new Date(start.getTime() + k * DAY_MS);
     const n = tasksOn(steps, d).length;
-    planned += n;
     const key = todayKey(d);
-    finishedTasks += key === date ? doneCount : Math.min(n, logs[key]?.done ?? 0);
+    const done = key === date ? doneCount : Math.min(n, logs[key]?.done ?? 0);
+    planned += n;
+    finishedTasks += done;
+    fullDay.push(n > 0 && done >= n);
   }
-  // Streak: consecutive finished days ending today (if finished) or yesterday.
-  let streak = todayDone ? 1 : 0;
-  for (let k = dayNo - 2; k >= 0 && statuses[k] === "done"; k--) streak++;
   const percent = planned ? Math.round((finishedTasks / planned) * 100) : 0;
+
+  // Streak: consecutive full days ending today (if full) or yesterday. Best streak over the whole plan.
+  let streak = 0;
+  for (let k = Math.min(DAYS - 1, elapsed); k >= 0; k--) {
+    if (fullDay[k]) streak++;
+    else if (k === elapsed) continue;
+    else break;
+  }
+  let best = 0, run = 0;
+  fullDay.forEach((f) => { run = f ? run + 1 : 0; best = Math.max(best, run); });
+
+  const badges: Badge[] = [
+    { id: "first", label: "First step", hint: "Check off one task", earned: finishedTasks >= 1 },
+    { id: "day", label: "Clean sweep", hint: "Finish every task in a day", earned: best >= 1 },
+    { id: "s3", label: "3 days", hint: "Three full days in a row", earned: best >= 3 },
+    { id: "s7", label: "7 days", hint: "Seven full days in a row", earned: best >= 7 },
+    { id: "half", label: "Halfway", hint: "Reach 50% of the plan", earned: percent >= 50 },
+    { id: "all", label: "Finished", hint: "Reach 100% of the plan", earned: percent >= 100 },
+  ];
+  const next = badges.find((b) => !b.earned);
+
+  // Celebrate when the last task of the day is checked, or a new reward unlocks. Never on first load.
+  const prev = useRef<{ done: boolean; earned: string } | null>(null);
+  const earnedKey = badges.filter((b) => b.earned).map((b) => b.id).join(",");
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = { done: todayDone, earned: earnedKey };
+    if (!before) return;
+    const fresh = badges.filter((b) => b.earned && !before.earned.split(",").includes(b.id));
+    const allDone = todayDone && !before.done;
+    if (allDone || fresh.length) setCheer({ allDone, badges: fresh });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [todayDone, earnedKey]);
+
+  useEffect(() => {
+    if (open === null && !cheer) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(null); setCheer(null); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, cheer]);
 
   const toggle = (i: number, value: boolean) => {
     setTaskDone(scan.id, date, i, value);
@@ -92,62 +125,75 @@ export default function Routine() {
     bump((n) => n + 1);
   };
 
+  const left = today.length - doneCount;
+  const sub = finished
+    ? "You finished the 30 days."
+    : todayDone
+      ? "All done for today. See you tomorrow."
+      : doneCount === 0
+        ? `${today.length} steps today, about ${minutes} min.`
+        : `${left} left today. Keep going.`;
+
   const sel = open !== null ? steps[open] : undefined;
   const guide = sel ? guideFor(sel) : undefined;
+  const a = scan.analysis;
 
   return (
     <div className="screen-fit mx-auto flex max-w-md flex-col px-4 pb-3 pt-2">
-      <section aria-label="30 day progress">
+      <header>
+        <p className="text-sm text-faint">{plan ?? "Your plan"} · day {dayNo} of {DAYS}</p>
+        <h1 className="font-display text-[30px] leading-9">{greeting(hour)}</h1>
+        <p className="text-[15px] text-muted" aria-live="polite">{sub}</p>
+      </header>
+
+      <section className="mt-3" aria-label="Plan progress">
         <div className="flex items-baseline justify-between">
-          <p className="text-sm text-faint">{plan ?? "Your plan"}</p>
-          <p className="figure text-sm text-faint">{streak > 0 ? `${streak} day streak` : "Start your streak today"}</p>
+          <p className="figure text-sm text-faint">{finishedTasks} of {planned} tasks</p>
+          <p className="figure text-lg text-accent">{percent}%</p>
         </div>
-        <div className="mt-1 flex items-end justify-between">
-          <h1 className="font-display text-[28px] leading-8">{finished ? "30 days done" : `Day ${dayNo} of ${DAYS}`}</h1>
-          <p className="figure text-[22px] leading-8 text-accent">{percent}%</p>
-        </div>
-        <div className="relative mt-3 h-3 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={planned} aria-valuenow={finishedTasks} aria-label="Plan progress">
+        <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={planned} aria-valuenow={finishedTasks} aria-label="Plan progress">
           <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%`, transition: "width 500ms cubic-bezier(.22,1,.36,1)" }} />
           {[25, 50, 75].map((m) => <span key={m} className="absolute inset-y-0 w-[2px] bg-bg" style={{ left: `${m}%` }} aria-hidden="true" />)}
         </div>
-        <div className="mt-1 flex justify-between text-[12px] text-faint"><span className="figure">{finishedTasks} of {planned} tasks</span><span>{percent >= 100 ? "Plan complete" : `${planned - finishedTasks} to go`}</span></div>
+      </section>
+
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center" aria-label="Your numbers">
+        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{streak}</p><p className="text-[12px] text-faint">day streak</p></div>
+        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{a.overall_score}<span className="text-faint">{a.overall_potential && a.overall_potential > a.overall_score ? ` to ${a.overall_potential}` : ""}</span></p><p className="text-[12px] text-faint">score and potential</p></div>
+        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{minutes}</p><p className="text-[12px] text-faint">min today</p></div>
+      </div>
+
+      <section className="mt-3" aria-label="Rewards">
+        <ul className="flex justify-between">
+          {badges.map((b) => (
+            <li key={b.id} className="flex w-[15%] flex-col items-center gap-1 text-center" title={b.hint}>
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full border ${b.earned ? "border-accent bg-accent" : "border-border-input"}`}>
+                {b.earned && <span className="mb-[2px] h-1.5 w-2.5 -rotate-45 border-b-2 border-l-2 border-on-accent" aria-hidden="true" />}
+              </span>
+              <span className={`text-[11px] leading-[13px] ${b.earned ? "text-text" : "text-faint"}`}>{b.label}<span className="sr-only">{b.earned ? ", earned" : `, locked: ${b.hint}`}</span></span>
+            </li>
+          ))}
+        </ul>
+        {next && <p className="mt-1 text-center text-[12px] text-faint">Next reward: {next.hint.toLowerCase()}</p>}
       </section>
 
       <div className="mt-3 flex items-baseline justify-between">
         <h2 className="text-base font-medium">Today</h2>
-        <p className="figure text-sm text-faint" aria-live="polite">{todayDone ? "All done. Nice." : `${doneCount} of ${today.length} done`}</p>
-      </div>
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
-        <div className="h-full rounded-full bg-accent" style={{ width: `${today.length ? (doneCount / today.length) * 100 : 0}%`, transition: "width 300ms cubic-bezier(.22,1,.36,1)" }} />
+        <p className="figure text-sm text-faint">{doneCount} of {today.length} done</p>
       </div>
 
-      <ul className="mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto" aria-label="Today's checklist">
+      <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto" aria-label="Today's checklist">
         {today.map(({ s, i }) => {
           const done = isTaskDone(scan.id, date, i);
           return (
-            <li key={i} className="flex min-h-[52px] items-stretch rounded-md bg-surface">
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={done}
-                aria-label={`Mark done: ${s.text}`}
-                onClick={() => toggle(i, !done)}
-                className="flex w-12 shrink-0 items-center justify-center"
-              >
+            <li key={i} className="flex min-h-[48px] items-stretch rounded-md bg-surface">
+              <button type="button" role="checkbox" aria-checked={done} aria-label={`Mark done: ${s.text}`} onClick={() => toggle(i, !done)} className="flex w-12 shrink-0 items-center justify-center">
                 <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${done ? "border-accent bg-accent" : "border-border-input"}`}>
                   {done && <span className="mb-[2px] h-1.5 w-2.5 -rotate-45 border-b-2 border-l-2 border-on-accent" aria-hidden="true" />}
                 </span>
               </button>
-              <button
-                type="button"
-                onClick={() => setOpen(i)}
-                className="flex min-w-0 flex-1 items-center justify-between gap-2 py-2 pe-3 text-start transition-colors duration-150 hover:text-accent"
-                aria-haspopup="dialog"
-              >
-                <span className={`text-[15px] leading-5 ${done ? "text-faint line-through" : ""}`}>
-                  <span className="mb-0.5 block text-xs capitalize text-faint">{s.category}</span>
-                  {s.text}
-                </span>
+              <button type="button" onClick={() => setOpen(i)} aria-haspopup="dialog" className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1.5 pe-3 text-start transition-colors duration-150 hover:text-accent">
+                <span className={`text-[14px] leading-[18px] ${done ? "text-faint line-through" : ""}`}>{s.text}</span>
                 <span className="shrink-0 text-faint" aria-hidden="true">›</span>
               </button>
             </li>
@@ -155,6 +201,8 @@ export default function Routine() {
         })}
         {today.length === 0 && <li className="text-sm text-muted">Nothing planned today.</li>}
       </ul>
+
+      <p className="hidden pt-2 text-center text-[12px] leading-4 text-faint [@media(min-height:760px)]:block">Tip: {TIPS[(dayNo - 1) % TIPS.length]}</p>
 
       {sel && guide && open !== null && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60" onClick={() => setOpen(null)}>
@@ -167,13 +215,34 @@ export default function Routine() {
             <p className="mt-1 text-[15px] leading-6">{guide.why}</p>
             <div className="mt-5 flex gap-2">
               <Button variant="secondary" onClick={() => setOpen(null)}>Close</Button>
-              <Button
-                className="flex-1"
-                onClick={() => { toggle(open, !isTaskDone(scan.id, date, open)); setOpen(null); }}
-              >
+              <Button className="flex-1" onClick={() => { toggle(open, !isTaskDone(scan.id, date, open)); setOpen(null); }}>
                 {isTaskDone(scan.id, date, open) ? "Mark as not done" : "Mark done"}
               </Button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {cheer && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-6" onClick={() => setCheer(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Reward" onClick={(e) => e.stopPropagation()} className="reveal w-full max-w-xs rounded-md bg-surface p-6 text-center">
+            <svg viewBox="0 0 80 80" className="mx-auto h-20 w-20" aria-hidden="true">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-border)" strokeWidth="4" />
+              <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-accent)" strokeWidth="4" strokeLinecap="round" strokeDasharray="214" style={{ ["--len" as string]: 214, animation: "draw 700ms var(--ease) forwards" }} transform="rotate(-90 40 40)" />
+              <path d="M26 41 L36 51 L55 30" fill="none" stroke="var(--color-accent)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="50" style={{ ["--len" as string]: 50, animation: "draw 500ms 500ms var(--ease) both" }} />
+            </svg>
+            <h2 className="mt-4 font-display text-[24px] leading-7">{cheer.allDone ? (percent >= 100 ? "Plan complete" : `Day ${dayNo} done`) : "New reward"}</h2>
+            <p className="mt-1 text-[15px] text-muted">
+              {cheer.allDone ? (streak > 1 ? `${streak} full days in a row.` : "Every task checked. Nice work.") : "Keep it going."}
+            </p>
+            {cheer.badges.length > 0 && (
+              <ul className="mt-4 flex flex-col gap-2">
+                {cheer.badges.map((b) => (
+                  <li key={b.id} className="rounded-md bg-raised px-3 py-2 text-[14px]"><span className="text-accent">{b.label}</span> <span className="text-muted">{b.hint}</span></li>
+                ))}
+              </ul>
+            )}
+            <Button className="mt-5 w-full" onClick={() => setCheer(null)}>Continue</Button>
           </div>
         </div>
       )}
