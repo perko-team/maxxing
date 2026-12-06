@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nav } from "@/components/Nav";
+import { RegisterSW } from "@/components/RegisterSW";
 import { Young_Serif, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 
@@ -9,8 +10,11 @@ const text = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin"
 export const metadata: Metadata = {
   title: "Glow Lab",
   description: "Take a selfie, get an AI read on your skin and features, and follow a short daily routine.",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Glow Lab", statusBarStyle: "black-translucent" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f0f0f" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -20,6 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Nav />
         </header>
         <main>{children}</main>
+        <RegisterSW />
       </body>
     </html>
   );
