@@ -28,3 +28,7 @@ One-screen pass 2026-12-04: every screen now fits one phone screen with no verti
 - Metrics: ten current-vs-potential metrics (2 panes), dial ghost arc, radar potential outline; results now 5 panes, no vertical scroll verified at 390x664.
 - Onboarding quiz expanded from 15 to 37 questions (skin, sleep, diet, hair, posture, habits, motivation); all feed the model prompt; no overflow at 390x664.
 - Scan overlay: removed landmark dots and lines. Plan screen: 30-day progress meter with streak, today checklist, tap a task for how and why (model-written or built-in guide).
+- Products step after results (illustrated, generic product types, 'I already have this').
+- Progress meter now fills per completed task across the 30 days.
+- Quiz: fact cards with cited sources and personal lines from the user's own answers, slider question, hold-to-commit.
+- After the first measurement the app opens on the plan. Profile page: rename plan, start new plan, delete data, measure again.

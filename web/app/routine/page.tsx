@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { Button, EmptyState, LinkButton } from "@/components/ui";
-import { clearAll, dayLogs, isTaskDone, latestScan, saveDay, setTaskDone, todayKey, type DayLog } from "@/lib/store";
-import { clearProfile, getProfile } from "@/lib/profile";
+import { dayLogs, isTaskDone, latestScan, saveDay, setTaskDone, todayKey, type DayLog } from "@/lib/store";
+import { getProfile } from "@/lib/profile";
 import { guideFor } from "@/lib/guides";
 import type { Scan, Step } from "@/lib/types";
 
@@ -24,7 +24,6 @@ export default function Routine() {
   const [start, setStart] = useState<Date>(() => atMidnight(new Date()));
   const [logs, setLogs] = useState<Record<string, DayLog>>({});
   const [open, setOpen] = useState<number | null>(null);
-  const [armed, setArmed] = useState(false);
   const [, bump] = useState(0);
   const now = atMidnight(new Date());
   const date = todayKey();
@@ -70,11 +69,20 @@ export default function Routine() {
 
   const doneCount = today.filter(({ i }) => isTaskDone(scan.id, date, i)).length;
   const todayDone = today.length > 0 && doneCount === today.length;
-  const completeDays = statuses.filter((s) => s === "done").length + (todayDone ? 1 : 0);
+  // The meter counts tasks, not days: every checked task moves it.
+  let planned = 0;
+  let finishedTasks = 0;
+  for (let k = 0; k < DAYS; k++) {
+    const d = new Date(start.getTime() + k * DAY_MS);
+    const n = tasksOn(steps, d).length;
+    planned += n;
+    const key = todayKey(d);
+    finishedTasks += key === date ? doneCount : Math.min(n, logs[key]?.done ?? 0);
+  }
   // Streak: consecutive finished days ending today (if finished) or yesterday.
   let streak = todayDone ? 1 : 0;
   for (let k = dayNo - 2; k >= 0 && statuses[k] === "done"; k--) streak++;
-  const percent = Math.round((completeDays / DAYS) * 100);
+  const percent = planned ? Math.round((finishedTasks / planned) * 100) : 0;
 
   const toggle = (i: number, value: boolean) => {
     setTaskDone(scan.id, date, i, value);
@@ -98,17 +106,11 @@ export default function Routine() {
           <h1 className="font-display text-[28px] leading-8">{finished ? "30 days done" : `Day ${dayNo} of ${DAYS}`}</h1>
           <p className="figure text-[22px] leading-8 text-accent">{percent}%</p>
         </div>
-        <div className="mt-3 flex gap-[3px]" role="img" aria-label={`${completeDays} of ${DAYS} days completed`}>
-          {statuses.map((s, k) => (
-            <div
-              key={k}
-              className={`h-6 flex-1 rounded-[2px] ${
-                s === "done" ? "bg-accent" : s === "partial" ? "bg-accent/40" : s === "today" ? "border border-accent bg-transparent" : s === "missed" ? "bg-border" : "bg-raised"
-              } ${s === "today" && todayDone ? "!bg-accent" : ""}`}
-            />
-          ))}
+        <div className="relative mt-3 h-3 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={planned} aria-valuenow={finishedTasks} aria-label="Plan progress">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%`, transition: "width 500ms cubic-bezier(.22,1,.36,1)" }} />
+          {[25, 50, 75].map((m) => <span key={m} className="absolute inset-y-0 w-[2px] bg-bg" style={{ left: `${m}%` }} aria-hidden="true" />)}
         </div>
-        <div className="mt-1 flex justify-between text-[12px] text-faint"><span>Day 1</span><span>Day {DAYS}</span></div>
+        <div className="mt-1 flex justify-between text-[12px] text-faint"><span className="figure">{finishedTasks} of {planned} tasks</span><span>{percent >= 100 ? "Plan complete" : `${planned - finishedTasks} to go`}</span></div>
       </section>
 
       <div className="mt-3 flex items-baseline justify-between">
@@ -153,20 +155,6 @@ export default function Routine() {
         })}
         {today.length === 0 && <li className="text-sm text-muted">Nothing planned today.</li>}
       </ul>
-
-      <div className="flex gap-2 pt-3">
-        <LinkButton href="/scan" variant="secondary">Scan again</LinkButton>
-        <Button
-          variant="ghost"
-          className="flex-1"
-          onClick={() => {
-            if (!armed) return setArmed(true);
-            clearAll(); clearProfile(); setScan(null);
-          }}
-        >
-          {armed ? "Tap again to delete everything" : "Delete my data"}
-        </Button>
-      </div>
 
       {sel && guide && open !== null && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60" onClick={() => setOpen(null)}>

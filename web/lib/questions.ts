@@ -3,6 +3,8 @@ export type Question = {
   title: string;
   hint?: string;
   multi?: boolean;
+  /** slider: 1 to 10 scale. hold: press and hold to commit. Default is a list of options. */
+  kind?: "slider" | "hold";
   /** true when the answer is for commitment or motivation, not for the model */
   effect?: boolean;
   options: string[];
@@ -12,6 +14,7 @@ export const QUESTIONS: Question[] = [
   { id: "age", title: "How old are you?", options: ["Under 16", "16 to 20", "21 to 29", "30 to 44", "45 or older"] },
   { id: "gender", title: "How do you describe yourself?", hint: "Helps tune hair and grooming tips", options: ["Male", "Female", "Non-binary", "Prefer not to say"] },
   { id: "mirror", title: "How do you feel when you look in the mirror?", effect: true, options: ["Mostly happy", "Mixed feelings", "I avoid it", "I notice every flaw"] },
+  { id: "confidence", title: "How confident do you feel about your looks today?", hint: "1 is not at all, 10 is completely", kind: "slider", effect: true, options: [] },
   { id: "goals", title: "What do you want to improve?", hint: "Pick up to three", multi: true, options: ["Clearer skin", "Sharper jawline", "Healthier hair", "Look more rested", "Better style", "More confidence"] },
   { id: "why", title: "What would looking your best change for you?", effect: true, options: ["I would feel more confident", "Better first impressions", "Dating and friends", "Work and career", "Just for myself"] },
   { id: "skin", title: "What is your skin like?", options: ["Oily", "Dry", "A mix of both", "Normal", "Not sure"] },
@@ -45,7 +48,7 @@ export const QUESTIONS: Question[] = [
   { id: "tried", title: "Have you tried a routine before?", options: ["Never", "Yes, and I quit", "Yes, and it helped", "Yes, but nothing worked"] },
   { id: "remind", title: "How do you want to be reminded?", effect: true, options: ["Once a day", "Morning and evening", "No reminders"] },
   { id: "future", title: "In 30 days, what do you want to notice?", effect: true, options: ["Clearer, calmer skin", "People noticing the change", "Feeling good in photos", "A habit that sticks"] },
-  { id: "commit", title: "Can you commit to 30 days, one small step at a time?", effect: true, options: ["Yes, I am in", "I will do my best"] },
+  { id: "commit", title: "Ready to give 30 days one small step at a time?", hint: "Press and hold the button to commit", kind: "hold", effect: true, options: [] },
 ];
 
 export type Answers = Record<string, string | string[]>;
@@ -69,3 +72,58 @@ export function suggestNames(a: Answers): string[] {
   };
   return [goal ? byGoal[goal] : "My Glow Plan", "Day One", "30 Day Glow", "The New Me"];
 }
+
+/** A short card shown between questions. Facts name their source. Personal lines come only from the person's own answers. */
+export type Fact = {
+  after: string;
+  stat: string;
+  body: string;
+  source: string;
+  personal?: (a: Answers) => string | undefined;
+};
+
+const g = (a: Answers, k: string) => String(a[k] ?? "");
+
+export const FACTS: Fact[] = [
+  {
+    after: "confidence",
+    stat: "66 days",
+    body: "In a study of habit formation, the typical time for a new habit to feel automatic was 66 days. Missing a single day did not meaningfully slow it down.",
+    source: "Lally and colleagues, European Journal of Social Psychology, 2009",
+    personal: (a) => (a.confidence ? `You said ${a.confidence} out of 10 today. Keep that number in mind for day 30.` : undefined),
+  },
+  {
+    after: "stress",
+    stat: "7 to 9 hours",
+    body: "Adults are generally advised to sleep 7 to 9 hours. In a small study, people looked less healthy and less attractive to observers after a night of restricted sleep.",
+    source: "Axelsson and colleagues, BMJ, 2010 (23 participants)",
+    personal: (a) => {
+      const s = g(a, "sleep");
+      return s === "Under 5 hours" || s === "5 to 6 hours" ? "You sleep less than that, so sleep is likely your biggest lever." : s ? "Your sleep is already in a good range. We will protect it." : undefined;
+    },
+  },
+  {
+    after: "sun",
+    stat: "24% less",
+    body: "In a trial of about 900 adults followed for four and a half years, people who used sunscreen daily showed 24% less increase in skin aging than those who used it when they chose.",
+    source: "Hughes and colleagues, Annals of Internal Medicine, 2013",
+    personal: (a) => (g(a, "sun") === "Every day" ? "You already wear it every day. That is the best habit on the list." : g(a, "sun") ? "Daily sunscreen will be one of your first steps." : undefined),
+  },
+  {
+    after: "block",
+    stat: "Plan the when",
+    body: "A review of 94 studies found that deciding in advance when and where you will do a habit makes people clearly more likely to follow through.",
+    source: "Gollwitzer and Sheeran, Advances in Experimental Social Psychology, 2006",
+    personal: (a) => (g(a, "block") ? `You said your main obstacle is: ${g(a, "block").toLowerCase()}. Your plan is built around it.` : undefined),
+  },
+  {
+    after: "tried",
+    stat: "Your answers",
+    body: "Here is what your answers already show. Nothing here is a score, it only shapes the plan.",
+    source: "Based only on what you told us",
+    personal: (a) => {
+      const good = [g(a, "sleep") === "7 to 8 hours" || g(a, "sleep") === "9 hours or more", g(a, "water") === "More than 2 litres", g(a, "sun") === "Every day", g(a, "move") === "3 or more times a week"].filter(Boolean).length;
+      return `${good} of 4 key habits (sleep, water, sunscreen, exercise) are already in good shape. The other ${4 - good} are where your plan will focus.`;
+    },
+  },
+];

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { LinkButton } from "@/components/ui";
 import { ScoreDial } from "@/components/charts";
 import { getProfile } from "@/lib/profile";
@@ -7,11 +8,15 @@ import { latestScan } from "@/lib/store";
 
 export default function Home() {
   const [name, setName] = useState<string>();
-  const [scanId, setScanId] = useState<string>();
+  const [ready, setReady] = useState(false);
+  const router = useRouter();
   useEffect(() => {
+    // After the first measurement the app always opens on the plan.
+    if (latestScan()) { router.replace("/routine"); return; }
     setName(getProfile()?.planName);
-    setScanId(latestScan()?.id);
-  }, []);
+    setReady(true);
+  }, [router]);
+  if (!ready) return <div className="screen" aria-busy="true" />;
   const d = (ms: number) => ({ ["--d" as string]: `${ms}ms` });
   return (
     <div className="screen mx-auto flex w-full max-w-md flex-col px-4 pb-6 pt-6">
@@ -25,7 +30,7 @@ export default function Home() {
       <div className="reveal flex flex-col gap-2" style={d(180)}>
         {name ? (
           <>
-            <LinkButton href={scanId ? "/routine" : "/scan"}>{scanId ? `Open ${name}` : `Continue ${name}`}</LinkButton>
+            <LinkButton href="/scan">{`Continue ${name}`}</LinkButton>
             <LinkButton href="/start" variant="secondary">Build a new plan</LinkButton>
           </>
         ) : (

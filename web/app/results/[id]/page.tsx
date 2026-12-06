@@ -105,7 +105,7 @@ export default function Results({ params }: { params: Promise<{ id: string }> })
       <p className="pb-2 text-center text-[12px] text-faint">An AI estimate, not an objective measure of you.</p>
       <div className="flex gap-2">
         {pane > 0 && <Button variant="secondary" onClick={() => setPane(pane - 1)}>Back</Button>}
-        <Button className="flex-1" onClick={() => (last ? router.push("/routine") : setPane(pane + 1))}>{last ? (plan ? `Open ${plan}` : "See my routine") : "Next"}</Button>
+        <Button className="flex-1" onClick={() => (last ? router.push("/products") : setPane(pane + 1))}>{last ? "See what you need" : "Next"}</Button>
       </div>
     </div>
   );
