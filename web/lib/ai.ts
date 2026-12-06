@@ -16,8 +16,8 @@ function promptFor(answers?: Answers, planName?: string) {
 const PROMPT = `You are a kind, practical grooming and skincare coach. Look at the selfie and reply with JSON only, no prose, in exactly this shape:
 {"usable":boolean,"reason":string,"overall_score":int 1-100,"perceived_age":int,"symmetry":int 1-100,"skin_health":int 1-100,"jawline":int 1-100,"grooming":int 1-100,"proportions":int 1-100,
 "overall_potential":int 1-100,"metrics":[{"key":string,"label":string,"current":int 1-100,"potential":int 1-100,"note":string}],"strengths":[{"name":string,"note":string}],"weaknesses":[{"name":string,"note":string}],
-"routine":[{"category":"skin"|"hair"|"jawline"|"style"|"habits","text":string,"frequency":"daily"|"weekly"}]}
-Metrics: give exactly these ten, in this order, with these keys: clarity (Skin clarity), texture (Skin texture), hydration (Hydration), undereye (Under-eye area), symmetry (Symmetry), jawline (Jawline), harmony (Facial harmony), eyes (Eyes), hair (Hair), grooming (Grooming). current is where they are now. potential is what this person could realistically reach in 30 days of the routine, always at least current. Habits can move skin, hydration, under-eye, hair and grooming by up to about 15 points; structural ones (symmetry, jawline, harmony, eyes) move 0 to 5. note is one short plain sentence. overall_potential is at least overall_score. Rules: set usable=false with a short reason if there is not exactly one clear, well-lit face. These numbers are rough estimates, so stay moderate and never harsh. 2-4 strengths, 2-3 weaknesses framed as things to improve, 5-7 routine steps that are safe and small (sleep, sunscreen, cleansing, hair care, posture). No medical claims or diagnoses.`;
+"routine":[{"category":"skin"|"hair"|"jawline"|"style"|"habits","text":string,"how":string,"minutes":int,"frequency":"daily"|"weekly"}]}
+Metrics: give exactly these ten, in this order, with these keys: clarity (Skin clarity), texture (Skin texture), hydration (Hydration), undereye (Under-eye area), symmetry (Symmetry), jawline (Jawline), harmony (Facial harmony), eyes (Eyes), hair (Hair), grooming (Grooming). current is where they are now. potential is what this person could realistically reach in 30 days of the routine, always at least current. Habits can move skin, hydration, under-eye, hair and grooming by up to about 15 points; structural ones (symmetry, jawline, harmony, eyes) move 0 to 5. note is one short plain sentence. overall_potential is at least overall_score. Rules: set usable=false with a short reason if there is not exactly one clear, well-lit face. These numbers are rough estimates, so stay moderate and never harsh. 2-4 strengths, 2-3 weaknesses framed as things to improve, 5-7 routine steps that are safe and small; for each, text is one short instruction, how is 2 or 3 short sentences saying exactly what to do (amounts, order, timing), minutes is how long it takes (1-10) (sleep, sunscreen, cleansing, hair care, posture). No medical claims or diagnoses.`;
 
 function clamp(n: unknown, lo: number, hi: number, fallback: number) {
   const v = typeof n === "number" ? n : Number(n);
@@ -52,6 +52,8 @@ function normalise(raw: Record<string, unknown>): Analysis {
     ? raw.routine.slice(0, 8).map((s) => ({
         category: String((s as { category?: unknown }).category ?? "habits").slice(0, 20),
         text: String((s as { text?: unknown }).text ?? "").slice(0, 160),
+        how: (s as { how?: unknown }).how ? String((s as { how?: unknown }).how).slice(0, 500) : undefined,
+        minutes: clamp((s as { minutes?: unknown }).minutes, 1, 30, 3),
         frequency: (s as { frequency?: unknown }).frequency === "weekly" ? ("weekly" as const) : ("daily" as const),
       }))
     : [];

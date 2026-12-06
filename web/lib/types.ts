@@ -1,5 +1,5 @@
 export type Feature = { name: string; note: string };
-export type Step = { category: string; text: string; frequency: "daily" | "weekly" };
+export type Step = { category: string; text: string; frequency: "daily" | "weekly"; how?: string; minutes?: number };
 
 export type Metric = { key: string; label: string; current: number; potential: number; note?: string };
 

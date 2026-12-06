@@ -4,6 +4,7 @@ import type { Analysis, Scan } from "./types";
 
 const SCANS = "gl.scans";
 const TASKS = "gl.tasks";
+const DAYS = "gl.days";
 
 function read<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -53,10 +54,22 @@ export function setTaskDone(scanId: string, date: string, index: number, done: b
 export function isTaskDone(scanId: string, date: string, index: number): boolean {
   return !!doneMap()[`${scanId}:${date}:${index}`];
 }
+/** Per-day tally, kept apart from scan ids so a re-scan never erases progress. */
+export type DayLog = { done: number; total: number };
+export function dayLogs(): Record<string, DayLog> {
+  return read<Record<string, DayLog>>(DAYS, {});
+}
+export function saveDay(date: string, done: number, total: number) {
+  const m = dayLogs();
+  m[date] = { done, total };
+  write(DAYS, m);
+}
+
 export function clearAll() {
   try {
     window.localStorage.removeItem(SCANS);
     window.localStorage.removeItem(TASKS);
+    window.localStorage.removeItem(DAYS);
   } catch {
     /* ignore */
   }
