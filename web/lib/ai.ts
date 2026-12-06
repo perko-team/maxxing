@@ -125,39 +125,67 @@ export function demoAnalysis(seed: number, answers?: Answers): Analysis {
   };
 }
 
+function extractJson(text: string): Record<string, unknown> | null {
+  const clean = text.replace(/<think>[\s\S]*?<\/think>/g, "").replace(/```(?:json)?/g, "");
+  // Take the outermost braces, then fall back to progressively earlier closing braces.
+  const start = clean.indexOf("{");
+  if (start < 0) return null;
+  for (let end = clean.lastIndexOf("}"); end > start; end = clean.lastIndexOf("}", end - 1)) {
+    try { return JSON.parse(clean.slice(start, end + 1)); } catch { /* try a shorter slice */ }
+  }
+  return null;
+}
+
 export async function analyseImage(dataUrl: string, seed: number, answers?: Answers, planName?: string): Promise<Analysis> {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) return demoAnalysis(seed, answers);
 
-  let res: Response | undefined;
+  let lastError = "no model tried";
   for (const model of MODELS) {
-    res = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        temperature: 0.2,
-        max_tokens: 900,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: promptFor(answers, planName) },
-              { type: "image_url", image_url: { url: dataUrl } },
-            ],
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (res.ok) break;
+    let res: Response;
+    try {
+      res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          // Reasoning models spend tokens thinking before the answer, and the answer itself is long.
+          max_tokens: 8000,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: promptFor(answers, planName) },
+                { type: "image_url", image_url: { url: dataUrl } },
+              ],
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(110_000),
+      });
+    } catch (e) {
+      lastError = `${model}: ${e instanceof Error ? e.name : "network error"}`;
+      console.error(lastError);
+      continue;
+    }
     if (res.status === 401 || res.status === 403) throw new Error("API key rejected (check NVIDIA_API_KEY)");
-    console.error(`model ${model} failed with ${res.status}`);
+    if (!res.ok) {
+      lastError = `${model}: HTTP ${res.status}`;
+      console.error(lastError);
+      continue;
+    }
+    const body = await res.json();
+    const msg = body?.choices?.[0]?.message ?? {};
+    const finish = body?.choices?.[0]?.finish_reason;
+    const text: string = [msg.content, msg.reasoning_content, msg.reasoning].filter((t) => typeof t === "string" && t).join("\n");
+    const raw = extractJson(String(msg.content ?? "")) ?? extractJson(text);
+    if (!raw) {
+      lastError = `${model}: no JSON in reply (finish_reason ${finish}, ${text.length} chars)`;
+      console.error(lastError);
+      continue;
+    }
+    return normalise(raw);
   }
-  if (!res || !res.ok) throw new Error(`No model worked (last status ${res?.status}). Run: npm run check-key`);
-  const body = await res.json();
-  const text: string = body?.choices?.[0]?.message?.content ?? "";
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("The model did not return JSON");
-  return normalise(JSON.parse(match[0]));
+  throw new Error(`No model gave a usable answer. Last: ${lastError}`);
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { analyseImage } from "@/lib/ai";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 const MAX_BYTES = 4_000_000;
 
 // Stateless on purpose: the photo is sent to the model and never stored or logged.
@@ -25,7 +25,8 @@ export async function POST(req: Request) {
     const analysis = await analyseImage(image, Math.abs(seed), body.answers, planName);
     return NextResponse.json({ analysis });
   } catch (e) {
-    console.error("analyze failed:", e instanceof Error ? e.message : "unknown");
-    return NextResponse.json({ error: "Analysis failed, please try again" }, { status: 502 });
+    const reason = e instanceof Error ? e.message : "unknown";
+    console.error("analyze failed:", reason);
+    return NextResponse.json({ error: `Analysis failed: ${reason}` }, { status: 502 });
   }
 }
