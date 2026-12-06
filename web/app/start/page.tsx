@@ -59,6 +59,30 @@ export default function Start() {
     setHold((h) => (h >= 1 ? h : 0));
   }
 
+  // Developer shortcut: fill every unanswered question with a sensible default and jump to the build step.
+  const [dev, setDev] = useState(false);
+  useEffect(() => {
+    setDev(process.env.NODE_ENV !== "production" || new URLSearchParams(window.location.search).has("dev"));
+  }, []);
+  function skipAll() {
+    clearTimeout(timer.current);
+    clearInterval(holdRef.current);
+    setAnswers((a) => {
+      const out: Answers = { ...a };
+      for (const qu of QUESTIONS) {
+        const v = out[qu.id];
+        if (v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0)) continue;
+        if (qu.kind === "slider") out[qu.id] = "5";
+        else if (qu.kind === "hold") out[qu.id] = "Committed";
+        else if (qu.multi) out[qu.id] = qu.options.slice(0, 2);
+        else out[qu.id] = qu.options[1] ?? qu.options[0];
+      }
+      return out;
+    });
+    setHold(0);
+    setPhase("build");
+  }
+
   function next() {
     if (i + 1 < ITEMS.length) setI(i + 1);
     else setPhase("build");
@@ -116,7 +140,10 @@ export default function Start() {
     const header = (
       <div className="flex items-center justify-between px-4 py-2 text-sm text-faint">
         <button type="button" onClick={() => (i > 0 ? setI(i - 1) : router.push("/"))} className="min-h-11 pr-4 text-muted transition-colors hover:text-text">Back</button>
-        <span className="figure" aria-live="polite">{item.t === "q" ? `${item.n} of ${QUESTIONS.length}` : "A quick fact"}</span>
+        <span className="flex items-center gap-3">
+          {dev && <button type="button" onClick={skipAll} className="min-h-11 rounded-md px-2 text-[13px] text-accent underline-offset-2 hover:underline">Skip all (dev)</button>}
+          <span className="figure" aria-live="polite">{item.t === "q" ? `${item.n} of ${QUESTIONS.length}` : "A quick fact"}</span>
+        </span>
       </div>
     );
 
