@@ -112,3 +112,34 @@ export function productsFor(steps: Step[], a: Answers): Product[] {
   }
   return list;
 }
+
+/** Real products as examples. Photos are from Open Beauty Facts (CC BY-SA), stored in /public/products. Not endorsements. */
+export type Example = { code: string; brand: string; name: string; fits?: string[] };
+
+export const EXAMPLES: Partial<Record<Product["art"], Example[]>> = {
+  cleanser: [
+    { code: "3606000537750", brand: "CeraVe", name: "Foaming Facial Cleanser", fits: ["Oily", "A mix of both", "Normal"] },
+    { code: "3337875597180", brand: "CeraVe", name: "Hydrating Cleanser", fits: ["Dry"] },
+    { code: "3574661288345", brand: "Neutrogena", name: "Hydro Boost Cleanser Water Gel" },
+  ],
+  moisturiser: [
+    { code: "3337875597210", brand: "CeraVe", name: "Moisturising Lotion", fits: ["Dry", "Normal", "A mix of both"] },
+    { code: "0070501289136", brand: "Neutrogena", name: "Hydro Boost Water Gel", fits: ["Oily"] },
+  ],
+  sunscreen: [
+    { code: "3574661875262", brand: "Neutrogena", name: "Ultra Sheer Fluid SPF 50+", fits: ["Normal", "A mix of both", "Dry"] },
+    { code: "4005900140906", brand: "Eucerin", name: "Oil Control Sun Gel-Cream SPF 50+", fits: ["Oily"] },
+    { code: "3337875491822", brand: "La Roche-Posay", name: "Anthelios XL" },
+  ],
+  shampoo: [
+    { code: "8001090047014", brand: "Head & Shoulders", name: "Classic Clean", fits: ["Oily", "Dry or flaky", "Itchy"] },
+    { code: "4084500943827", brand: "Pantene", name: "Pro-V Smooth & Silky", fits: ["Normal"] },
+  ],
+};
+
+/** The example that suits the person's skin or scalp comes first. */
+export function examplesFor(art: Product["art"], a: Answers): Example[] {
+  const list = EXAMPLES[art] ?? [];
+  const key = String(art === "shampoo" ? a.scalp ?? "" : a.skin ?? "");
+  return [...list].sort((x, y) => Number(!!y.fits?.includes(key)) - Number(!!x.fits?.includes(key)));
+}
