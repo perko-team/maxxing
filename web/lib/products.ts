@@ -45,7 +45,7 @@ export function productsFor(steps: Step[], a: Answers): Product[] {
     choose: skin === "Oily" ? "A light, oil-free lotion or gel-cream." : skin === "Dry" ? "A richer cream with ceramides or glycerin." : "A medium-weight cream. Choose one you enjoy using daily.",
     saveTip: "A plain, simple cream in a big tub is fine. You do not need serums.",
   });
-  if (a.sun !== "Every day" || has(steps, /sunscreen|spf/i)) {
+  if (a.sun !== "Every day" || has(steps, /sunscreen|spf|קרם הגנה|מסנן/i)) {
     list.push({
       id: "sunscreen",
       art: "sunscreen",
@@ -58,7 +58,7 @@ export function productsFor(steps: Step[], a: Answers): Product[] {
       saveTip: "Buy the one you will actually use. Daily use beats a perfect formula.",
     });
   }
-  if (has(steps, /water|drink/i) || a.water === "Under 1 litre") {
+  if (has(steps, /water|drink|מים|שתי/i) || a.water === "Under 1 litre") {
     list.push({
       id: "bottle",
       art: "bottle",
@@ -71,7 +71,7 @@ export function productsFor(steps: Step[], a: Answers): Product[] {
       saveTip: "Any clean bottle you already own works.",
     });
   }
-  if (has(steps, /hair|scalp|condition/i) || a.hair === "Thinning") {
+  if (has(steps, /hair|scalp|condition|שיער|קרקפת|מרכך/i) || a.hair === "Thinning") {
     list.push({
       id: "shampoo",
       art: "shampoo",
@@ -84,7 +84,7 @@ export function productsFor(steps: Step[], a: Answers): Product[] {
       saveTip: "A basic supermarket shampoo is enough if your scalp is comfortable.",
     });
   }
-  if (has(steps, /scalp|massage/i)) {
+  if (has(steps, /scalp|massage|קרקפת|עיסוי/i)) {
     list.push({
       id: "brush",
       art: "brush",
@@ -97,7 +97,7 @@ export function productsFor(steps: Step[], a: Answers): Product[] {
       saveTip: "Your fingertips do the same job for free.",
     });
   }
-  if (has(steps, /bed|sleep|phone/i) || a.screen === "Every night" || a.bed === "After 1am") {
+  if (has(steps, /bed|sleep|phone|שינה|לישון|טלפון|מיטה/i) || a.screen === "Every night" || a.bed === "After 1am") {
     list.push({
       id: "alarm",
       art: "alarm",

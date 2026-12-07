@@ -6,6 +6,7 @@ import { ProductArt } from "@/components/ProductArt";
 import { examplesFor, productsFor, type Product } from "@/lib/products";
 import { getProfile } from "@/lib/profile";
 import { latestScan } from "@/lib/store";
+import { useI18n } from "@/lib/i18n";
 
 const HAVE = "gl.have";
 const readHave = (): string[] => {
@@ -15,6 +16,7 @@ const readHave = (): string[] => {
 // One product per screen: picture, what it is, why you need it, how to choose.
 export default function Products() {
   const router = useRouter();
+  const { t, lang } = useI18n();
   const [items, setItems] = useState<Product[] | null | undefined>(undefined);
   const [plan, setPlan] = useState<string>();
   const [budget, setBudget] = useState(false);
@@ -33,8 +35,8 @@ export default function Products() {
     setHave(readHave());
   }, []);
 
-  if (items === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label="Loading" />;
-  if (items === null) return <EmptyState title="Take your first scan to see what you need." action={<LinkButton href="/scan">Start a scan</LinkButton>} />;
+  if (items === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label={t("Loading")} />;
+  if (items === null) return <EmptyState title={t("Take your first scan to see what you need.")} action={<LinkButton href="/scan">{t("Start a scan")}</LinkButton>} />;
 
   const p = items[i];
   const examples = examplesFor(p.art, answers);
@@ -51,8 +53,8 @@ export default function Products() {
   return (
     <div className="screen-fit mx-auto flex max-w-md flex-col px-4 pb-4">
       <div className="flex items-center justify-between py-2 text-sm text-faint">
-        <span>What you need</span>
-        <span className="figure" aria-live="polite">{i + 1} of {items.length}</span>
+        <span>{t("What you need")}</span>
+        <span className="figure" aria-live="polite">{t("{a} of {b}", { a: i + 1, b: items.length })}</span>
       </div>
       <div className="flex gap-1" aria-hidden="true">
         {items.map((x, k) => <div key={x.id} className={`h-1 flex-1 rounded-full ${k <= i ? "bg-accent" : "bg-border"}`} />)}
@@ -69,15 +71,15 @@ export default function Products() {
             )}
           </div>
           <div className="min-w-0">
-            <p className="text-xs text-faint">{p.need} · cost <span className="text-muted">{p.cost.toLowerCase()}</span></p>
-            <h1 className="font-display text-[24px] leading-7">{p.name}</h1>
-            <p className="mt-1 line-clamp-3 text-[13px] leading-[18px] text-muted">{p.what}</p>
+            <p className="text-xs text-faint">{t(p.need)} · {t("cost")} <span className="text-muted">{lang === "he" ? t(p.cost) : p.cost.toLowerCase()}</span></p>
+            <h1 className="font-display text-[24px] leading-7">{t(p.name)}</h1>
+            <p className="mt-1 line-clamp-3 text-[13px] leading-[18px] text-muted">{t(p.what)}</p>
           </div>
         </div>
         {ex ? (
           <div className="reveal" style={{ ["--d" as string]: "40ms" }}>
-            <p className="text-[12px] text-faint">Examples you can find</p>
-            <div className="mt-1 flex items-center gap-2" role="radiogroup" aria-label="Example products">
+            <p className="text-[12px] text-faint">{t("Examples you can find")}</p>
+            <div className="mt-1 flex items-center gap-2" role="radiogroup" aria-label={t("Example products")}>
               {examples.map((x, k) => (
                 <button
                   key={x.code}
@@ -96,12 +98,12 @@ export default function Products() {
             </div>
           </div>
         ) : (
-          <p className="reveal text-[13px] text-faint">Any brand will do. Choose one you will actually use.</p>
+          <p className="reveal text-[13px] text-faint">{t("Any brand will do. Choose one you will actually use.")}</p>
         )}
         <dl className="reveal flex flex-col gap-1.5 text-[13px] leading-[18px]" style={{ ["--d" as string]: "120ms" }}>
-          <div><dt className="text-faint">Why you need it</dt><dd>{p.why}</dd></div>
-          <div><dt className="text-faint">How to choose</dt><dd>{p.choose}</dd></div>
-          {budget && <div><dt className="text-faint">Budget tip</dt><dd>{p.saveTip}</dd></div>}
+          <div><dt className="text-faint">{t("Why you need it")}</dt><dd>{t(p.why)}</dd></div>
+          <div><dt className="text-faint">{t("How to choose")}</dt><dd>{t(p.choose)}</dd></div>
+          {budget && <div><dt className="text-faint">{t("Budget tip")}</dt><dd>{t(p.saveTip)}</dd></div>}
         </dl>
         <button
           type="button"
@@ -113,14 +115,14 @@ export default function Products() {
           <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${owned ? "border-accent bg-accent" : "border-border-input"}`}>
             {owned && <span className="mb-[2px] h-1.5 w-2.5 -rotate-45 border-b-2 border-l-2 border-on-accent" aria-hidden="true" />}
           </span>
-          I already have this
+          {t("I already have this")}
         </button>
       </div>
 
-      <p className="pb-2 text-center text-[12px] text-faint">{toBuy === 0 ? "You have everything." : `${toBuy} left to get.`} Photos: Open Beauty Facts, CC BY-SA.</p>
+      <p className="pb-2 text-center text-[12px] text-faint">{toBuy === 0 ? t("You have everything.") : t("{n} left to get.", { n: toBuy })} {t("Photos: Open Beauty Facts, CC BY-SA.")}</p>
       <div className="flex gap-2">
-        {i > 0 && <Button variant="secondary" onClick={() => { setPick(0); setI(i - 1); }}>Back</Button>}
-        <Button className="flex-1" onClick={() => { setPick(0); if (last) router.push("/routine"); else setI(i + 1); }}>{last ? (plan ? `Open ${plan}` : "Open my plan") : "Next"}</Button>
+        {i > 0 && <Button variant="secondary" onClick={() => { setPick(0); setI(i - 1); }}>{t("Back")}</Button>}
+        <Button className="flex-1" onClick={() => { setPick(0); if (last) router.push("/routine"); else setI(i + 1); }}>{last ? (plan ? t("Open {name}", { name: plan }) : t("Open my plan")) : t("Next")}</Button>
       </div>
     </div>
   );

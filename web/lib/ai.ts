@@ -8,9 +8,10 @@ export const MODELS = (process.env.NVIDIA_MODEL || "google/gemma-3-12b-it,nvidia
   .map((m) => m.trim())
   .filter(Boolean);
 
-function promptFor(answers?: Answers, planName?: string) {
+function promptFor(answers?: Answers, planName?: string, lang?: string) {
   const ctx = answers ? `\nThe person told us about themselves (use it to personalise the routine, never to change the scores): ${JSON.stringify(answers)}. Their plan is called "${planName ?? "My plan"}". Write routine steps that fit ${minutesOf(answers)} minutes a day in total.` : "";
-  return PROMPT + ctx;
+  const hebrew = lang === "he" ? "\nLanguage: write every free-text field (reason, metric notes, strength and weakness names and notes, routine text and how) in natural, simple, everyday Hebrew. Keep the JSON keys and the fixed values (category, frequency, metric keys and labels) in English. Use the plain hyphen (-) as a dash." : "";
+  return PROMPT + ctx + hebrew;
 }
 
 const PROMPT = `You are a kind, practical grooming and skincare coach. Look at the selfie and reply with JSON only, no prose, in exactly this shape:
@@ -138,7 +139,7 @@ function extractJson(text: string): Record<string, unknown> | null {
   return null;
 }
 
-export async function analyseImage(dataUrl: string, seed: number, answers?: Answers, planName?: string): Promise<Analysis> {
+export async function analyseImage(dataUrl: string, seed: number, answers?: Answers, planName?: string, lang?: string): Promise<Analysis> {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) return demoAnalysis(seed, answers);
 
@@ -158,7 +159,7 @@ export async function analyseImage(dataUrl: string, seed: number, answers?: Answ
             {
               role: "user",
               content: [
-                { type: "text", text: promptFor(answers, planName) },
+                { type: "text", text: promptFor(answers, planName, lang) },
                 { type: "image_url", image_url: { url: dataUrl } },
               ],
             },

@@ -31,15 +31,15 @@
   --color-danger: var(--color-danger);
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
-  --font-sans: var(--font-source-serif), Georgia, serif;
-  --font-display: var(--font-young-serif), Georgia, serif;
+  --font-sans: var(--font-body-face), system-ui, sans-serif;
+  --font-display: var(--font-display-face), system-ui, sans-serif;
 }
 
 body {
   color-scheme: dark;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-source-serif), Georgia, serif;
+  font-family: var(--font-body-face), system-ui, sans-serif;
   font-size: 17px;
   line-height: 26px;
 }

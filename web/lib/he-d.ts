@@ -1,0 +1,21 @@
+// Demo analysis texts (used when no API key is set) and misc.
+export const HE_D: Record<string, string> = {
+  "Aim for 7 to 9 hours of sleep.": "לשאוף ל-7 עד 9 שעות שינה.",
+  "Apply sunscreen before going out.": "למרוח קרם הגנה לפני היציאה.",
+  "Check your posture: chin level, shoulders back.": "לבדוק יציבה: סנטר ישר, כתפיים אחורה.",
+  "Cleanse gently, then apply a rich moisturiser.": "לנקות בעדינות ואז למרוח קרם לחות עשיר.",
+  "Cold splash on your eyes after waking.": "להתיז מים קרים על העיניים אחרי ההתעוררות.",
+  "Drink a glass of water with each meal.": "לשתות כוס מים עם כל ארוחה.",
+  "Go to bed 30 minutes earlier tonight.": "ללכת לישון 30 דקות מוקדם יותר הלילה.",
+  "Lay out tomorrow's outfit tonight.": "להכין הערב את הלבוש למחר.",
+  "Massage your scalp for two minutes.": "לעסות את הקרקפת שתי דקות.",
+  "Wash and condition your hair.": "לחפוף ולמרוח מרכך.",
+  "Wash with a gel cleanser, then a light oil-free moisturiser.": "לשטוף בג׳ל ניקוי ואז למרוח קרם לחות קליל וללא שמן.",
+  "Wash your face gently morning and evening.": "לשטוף את הפנים בעדינות בבוקר ובערב.",
+  "Eye area": "אזור העיניים",
+  "Face balance": "איזון הפנים",
+  "Skin routine": "שגרת עור",
+  "Sample text: this is a demo result, not a real analysis.": "טקסט לדוגמה: זו תוצאת דמו, לא ניתוח אמיתי.",
+  "Sample text: add an NVIDIA_API_KEY for a real analysis.": "טקסט לדוגמה: צריך להוסיף NVIDIA_API_KEY לניתוח אמיתי.",
+  "Sample text: consistency matters more than products.": "טקסט לדוגמה: עקביות חשובה יותר ממוצרים.",
+};

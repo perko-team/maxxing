@@ -5,6 +5,7 @@ import { dayLogs, isTaskDone, latestScan, saveDay, setTaskDone, todayKey, type D
 import { getProfile } from "@/lib/profile";
 import { guideFor, TIPS } from "@/lib/guides";
 import type { Scan, Step } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 const DAYS = 30;
 const DAY_MS = 86_400_000;
@@ -21,6 +22,7 @@ const greeting = (h: number) => (h < 5 ? "Still up?" : h < 12 ? "Good morning" :
 type Badge = { id: string; label: string; hint: string; earned: boolean };
 
 export default function Routine() {
+  const { t } = useI18n();
   const [scan, setScan] = useState<Scan | null | undefined>(undefined);
   const [plan, setPlan] = useState<string>();
   const [startIso, setStartIso] = useState<string>();
@@ -35,14 +37,15 @@ export default function Routine() {
     setLogs(dayLogs());
   }, []);
 
-  if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label="Loading plan" />;
+  if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label={t("Loading plan")} />;
   if (scan === null || !startIso) {
-    return <EmptyState title="No plan yet. Answer a few questions and we will build one." action={<LinkButton href="/start">Build my plan</LinkButton>} />;
+    return <EmptyState title={t("No plan yet. Answer a few questions and we will build one.")} action={<LinkButton href="/start">{t("Build my plan")}</LinkButton>} />;
   }
   return <Home scan={scan} plan={plan} startIso={startIso} initialLogs={logs} />;
 }
 
 function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string; startIso: string; initialLogs: Record<string, DayLog> }) {
+  const { t, lang } = useI18n();
   const [logs, setLogs] = useState(initialLogs);
   const [open, setOpen] = useState<number | null>(null);
   const [cheer, setCheer] = useState<{ allDone: boolean; badges: Badge[] } | null>(null);
@@ -88,12 +91,12 @@ function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string
   fullDay.forEach((f) => { run = f ? run + 1 : 0; best = Math.max(best, run); });
 
   const badges: Badge[] = [
-    { id: "first", label: "First step", hint: "Check off one task", earned: finishedTasks >= 1 },
-    { id: "day", label: "Clean sweep", hint: "Finish every task in a day", earned: best >= 1 },
-    { id: "s3", label: "3 days", hint: "Three full days in a row", earned: best >= 3 },
-    { id: "s7", label: "7 days", hint: "Seven full days in a row", earned: best >= 7 },
-    { id: "half", label: "Halfway", hint: "Reach 50% of the plan", earned: percent >= 50 },
-    { id: "all", label: "Finished", hint: "Reach 100% of the plan", earned: percent >= 100 },
+    { id: "first", label: t("First step"), hint: t("Check off one task"), earned: finishedTasks >= 1 },
+    { id: "day", label: t("Clean sweep"), hint: t("Finish every task in a day"), earned: best >= 1 },
+    { id: "s3", label: t("3 days"), hint: t("Three full days in a row"), earned: best >= 3 },
+    { id: "s7", label: t("7 days"), hint: t("Seven full days in a row"), earned: best >= 7 },
+    { id: "half", label: t("Halfway"), hint: t("Reach 50% of the plan"), earned: percent >= 50 },
+    { id: "all", label: t("Finished"), hint: t("Reach 100% of the plan"), earned: percent >= 100 },
   ];
   const next = badges.find((b) => !b.earned);
 
@@ -127,12 +130,12 @@ function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string
 
   const left = today.length - doneCount;
   const sub = finished
-    ? "You finished the 30 days."
+    ? t("You finished the 30 days.")
     : todayDone
-      ? "All done for today. See you tomorrow."
+      ? t("All done for today. See you tomorrow.")
       : doneCount === 0
-        ? `${today.length} steps today, about ${minutes} min.`
-        : `${left} left today. Keep going.`;
+        ? t("{n} steps today, about {m} min.", { n: today.length, m: minutes })
+        : t("{n} left today. Keep going.", { n: left });
 
   const sel = open !== null ? steps[open] : undefined;
   const guide = sel ? guideFor(sel) : undefined;
@@ -141,82 +144,82 @@ function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string
   return (
     <div className="screen-fit mx-auto flex max-w-md flex-col px-4 pb-3 pt-2">
       <header>
-        <p className="text-sm text-faint">{plan ?? "Your plan"} · day {dayNo} of {DAYS}</p>
-        <h1 className="font-display text-[30px] leading-9">{greeting(hour)}</h1>
+        <p className="text-sm text-faint">{plan ?? t("Your plan")} · {t("day {n} of {total}", { n: dayNo, total: DAYS })}</p>
+        <h1 className="font-display text-[30px] leading-9">{t(greeting(hour))}</h1>
         <p className="text-[15px] text-muted" aria-live="polite">{sub}</p>
       </header>
 
-      <section className="mt-3" aria-label="Plan progress">
+      <section className="mt-3" aria-label={t("Plan progress")}>
         <div className="flex items-baseline justify-between">
-          <p className="figure text-sm text-faint">{finishedTasks} of {planned} tasks</p>
+          <p className="figure text-sm text-faint">{t("{a} of {b} tasks", { a: finishedTasks, b: planned })}</p>
           <p className="figure text-lg text-accent">{percent}%</p>
         </div>
-        <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={planned} aria-valuenow={finishedTasks} aria-label="Plan progress">
+        <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-border" role="progressbar" aria-valuemin={0} aria-valuemax={planned} aria-valuenow={finishedTasks} aria-label={t("Plan progress")}>
           <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%`, transition: "width 500ms cubic-bezier(.22,1,.36,1)" }} />
-          {[25, 50, 75].map((m) => <span key={m} className="absolute inset-y-0 w-[2px] bg-bg" style={{ left: `${m}%` }} aria-hidden="true" />)}
+          {[25, 50, 75].map((m) => <span key={m} className="absolute inset-y-0 w-[2px] bg-bg" style={{ insetInlineStart: `${m}%` }} aria-hidden="true" />)}
         </div>
       </section>
 
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center" aria-label="Your numbers">
-        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{streak}</p><p className="text-[12px] text-faint">day streak</p></div>
-        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{a.overall_score}<span className="text-faint">{a.overall_potential && a.overall_potential > a.overall_score ? ` to ${a.overall_potential}` : ""}</span></p><p className="text-[12px] text-faint">score and potential</p></div>
-        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{minutes}</p><p className="text-[12px] text-faint">min today</p></div>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center" aria-label={t("Your numbers")}>
+        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{streak}</p><p className="text-[12px] text-faint">{t("day streak")}</p></div>
+        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{a.overall_score}<span className="text-faint">{a.overall_potential && a.overall_potential > a.overall_score ? ` ${t("to")} ${a.overall_potential}` : ""}</span></p><p className="text-[12px] text-faint">{t("score and potential")}</p></div>
+        <div className="rounded-md bg-surface py-2"><p className="figure text-xl leading-6">{minutes}</p><p className="text-[12px] text-faint">{t("min today")}</p></div>
       </div>
 
-      <section className="mt-3" aria-label="Rewards">
+      <section className="mt-3" aria-label={t("Rewards")}>
         <ul className="flex justify-between">
           {badges.map((b) => (
             <li key={b.id} className="flex w-[15%] flex-col items-center gap-1 text-center" title={b.hint}>
               <span className={`flex h-7 w-7 items-center justify-center rounded-full border ${b.earned ? "border-accent bg-accent" : "border-border-input"}`}>
                 {b.earned && <span className="mb-[2px] h-1.5 w-2.5 -rotate-45 border-b-2 border-l-2 border-on-accent" aria-hidden="true" />}
               </span>
-              <span className={`text-[11px] leading-[13px] ${b.earned ? "text-text" : "text-faint"}`}>{b.label}<span className="sr-only">{b.earned ? ", earned" : `, locked: ${b.hint}`}</span></span>
+              <span className={`text-[11px] leading-[13px] ${b.earned ? "text-text" : "text-faint"}`}>{b.label}<span className="sr-only">{b.earned ? t(", earned") : `, ${t("locked")}: ${b.hint}`}</span></span>
             </li>
           ))}
         </ul>
-        {next && <p className="mt-1 text-center text-[12px] text-faint">Next reward: {next.hint.toLowerCase()}</p>}
+        {next && <p className="mt-1 text-center text-[12px] text-faint">{t("Next reward")}: {lang === "he" ? next.hint : next.hint.toLowerCase()}</p>}
       </section>
 
       <div className="mt-3 flex items-baseline justify-between">
-        <h2 className="text-base font-medium">Today</h2>
-        <p className="figure text-sm text-faint">{doneCount} of {today.length} done</p>
+        <h2 className="text-base font-medium">{t("Today")}</h2>
+        <p className="figure text-sm text-faint">{t("{a} of {b} done", { a: doneCount, b: today.length })}</p>
       </div>
 
-      <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-16" aria-label="Today's checklist">
+      <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-16" aria-label={t("Today's checklist")}>
         {today.map(({ s, i }) => {
           const done = isTaskDone(scan.id, date, i);
           return (
             <li key={i} className="flex min-h-[48px] items-stretch rounded-md bg-surface">
-              <button type="button" role="checkbox" aria-checked={done} aria-label={`Mark done: ${s.text}`} onClick={() => toggle(i, !done)} className="flex w-12 shrink-0 items-center justify-center">
+              <button type="button" role="checkbox" aria-checked={done} aria-label={`${t("Mark done")}: ${t(s.text)}`} onClick={() => toggle(i, !done)} className="flex w-12 shrink-0 items-center justify-center">
                 <span className={`flex h-5 w-5 items-center justify-center rounded-full border ${done ? "border-accent bg-accent" : "border-border-input"}`}>
                   {done && <span className="mb-[2px] h-1.5 w-2.5 -rotate-45 border-b-2 border-l-2 border-on-accent" aria-hidden="true" />}
                 </span>
               </button>
               <button type="button" onClick={() => setOpen(i)} aria-haspopup="dialog" className="flex min-w-0 flex-1 items-center justify-between gap-2 py-1.5 pe-3 text-start transition-colors duration-150 hover:text-accent">
-                <span className={`text-[14px] leading-[18px] ${done ? "text-faint line-through" : ""}`}>{s.text}</span>
-                <span className="shrink-0 text-faint" aria-hidden="true">›</span>
+                <span className={`text-[14px] leading-[18px] ${done ? "text-faint line-through" : ""}`}>{t(s.text)}</span>
+                <span className="shrink-0 text-faint" aria-hidden="true">{lang === "he" ? "‹" : "›"}</span>
               </button>
             </li>
           );
         })}
-        {today.length === 0 && <li className="text-sm text-muted">Nothing planned today.</li>}
+        {today.length === 0 && <li className="text-sm text-muted">{t("Nothing planned today.")}</li>}
       </ul>
 
-      <p className="hidden pt-2 text-center text-[12px] leading-4 text-faint [@media(min-height:760px)]:block">Tip: {TIPS[(dayNo - 1) % TIPS.length]}</p>
+      <p className="hidden pt-2 text-center text-[12px] leading-4 text-faint [@media(min-height:760px)]:block">{t("Tip")}: {t(TIPS[(dayNo - 1) % TIPS.length])}</p>
 
       {sel && guide && open !== null && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/60" onClick={() => setOpen(null)}>
-          <div role="dialog" aria-modal="true" aria-label={sel.text} onClick={(e) => e.stopPropagation()} className="reveal max-h-[78dvh] w-full max-w-md overflow-y-auto rounded-t-md border-t border-border bg-bg px-4 pb-4 pt-5">
-            <p className="text-xs text-faint"><span className="capitalize">{sel.category}</span> · about <span className="figure">{guide.minutes}</span> min</p>
-            <h2 className="mt-1 font-display text-[22px] leading-7">{sel.text}</h2>
-            <h3 className="mt-4 text-sm font-medium text-muted">What to do</h3>
-            <p className="mt-1 text-[15px] leading-6">{guide.how}</p>
-            <h3 className="mt-4 text-sm font-medium text-muted">Why it helps</h3>
-            <p className="mt-1 text-[15px] leading-6">{guide.why}</p>
+          <div role="dialog" aria-modal="true" aria-label={t(sel.text)} onClick={(e) => e.stopPropagation()} className="reveal max-h-[78dvh] w-full max-w-md overflow-y-auto rounded-t-md border-t border-border bg-bg px-4 pb-4 pt-5">
+            <p className="text-xs text-faint"><span className="capitalize">{t(sel.category.charAt(0).toUpperCase() + sel.category.slice(1))}</span> · {t("about {n} min", { n: guide.minutes })}</p>
+            <h2 className="mt-1 font-display text-[22px] leading-7">{t(sel.text)}</h2>
+            <h3 className="mt-4 text-sm font-medium text-muted">{t("What to do")}</h3>
+            <p className="mt-1 text-[15px] leading-6">{t(guide.how)}</p>
+            <h3 className="mt-4 text-sm font-medium text-muted">{t("Why it helps")}</h3>
+            <p className="mt-1 text-[15px] leading-6">{t(guide.why)}</p>
             <div className="mt-5 flex gap-2">
-              <Button variant="secondary" onClick={() => setOpen(null)}>Close</Button>
+              <Button variant="secondary" onClick={() => setOpen(null)}>{t("Close")}</Button>
               <Button className="flex-1" onClick={() => { toggle(open, !isTaskDone(scan.id, date, open)); setOpen(null); }}>
-                {isTaskDone(scan.id, date, open) ? "Mark as not done" : "Mark done"}
+                {isTaskDone(scan.id, date, open) ? t("Mark as not done") : t("Mark done")}
               </Button>
             </div>
           </div>
@@ -225,15 +228,15 @@ function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string
 
       {cheer && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 px-6" onClick={() => setCheer(null)}>
-          <div role="dialog" aria-modal="true" aria-label="Reward" onClick={(e) => e.stopPropagation()} className="reveal w-full max-w-xs rounded-md bg-surface p-6 text-center">
+          <div role="dialog" aria-modal="true" aria-label={t("Reward")} onClick={(e) => e.stopPropagation()} className="reveal w-full max-w-xs rounded-md bg-surface p-6 text-center">
             <svg viewBox="0 0 80 80" className="mx-auto h-20 w-20" aria-hidden="true">
               <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-border)" strokeWidth="4" />
               <circle cx="40" cy="40" r="34" fill="none" stroke="var(--color-accent)" strokeWidth="4" strokeLinecap="round" strokeDasharray="214" style={{ ["--len" as string]: 214, animation: "draw 700ms var(--ease) forwards" }} transform="rotate(-90 40 40)" />
               <path d="M26 41 L36 51 L55 30" fill="none" stroke="var(--color-accent)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="50" style={{ ["--len" as string]: 50, animation: "draw 500ms 500ms var(--ease) both" }} />
             </svg>
-            <h2 className="mt-4 font-display text-[24px] leading-7">{cheer.allDone ? (percent >= 100 ? "Plan complete" : `Day ${dayNo} done`) : "New reward"}</h2>
+            <h2 className="mt-4 font-display text-[24px] leading-7">{cheer.allDone ? (percent >= 100 ? t("Plan complete") : t("Day {n} done", { n: dayNo })) : t("New reward")}</h2>
             <p className="mt-1 text-[15px] text-muted">
-              {cheer.allDone ? (streak > 1 ? `${streak} full days in a row.` : "Every task checked. Nice work.") : "Keep it going."}
+              {cheer.allDone ? (streak > 1 ? t("{n} full days in a row.", { n: streak }) : t("Every task checked. Nice work.")) : t("Keep it going.")}
             </p>
             {cheer.badges.length > 0 && (
               <ul className="mt-4 flex flex-col gap-2">
@@ -242,7 +245,7 @@ function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string
                 ))}
               </ul>
             )}
-            <Button className="mt-5 w-full" onClick={() => setCheer(null)}>Continue</Button>
+            <Button className="mt-5 w-full" onClick={() => setCheer(null)}>{t("Continue")}</Button>
           </div>
         </div>
       )}

@@ -5,11 +5,13 @@ import { LinkButton } from "@/components/ui";
 import { ScoreDial } from "@/components/charts";
 import { getProfile } from "@/lib/profile";
 import { latestScan } from "@/lib/store";
+import { useI18n } from "@/lib/i18n";
 
 export default function Home() {
   const [name, setName] = useState<string>();
   const [ready, setReady] = useState(false);
   const router = useRouter();
+  const { t, lang, setLang } = useI18n();
   useEffect(() => {
     // After the first measurement the app always opens on the plan.
     if (latestScan()) { router.replace("/routine"); return; }
@@ -27,26 +29,27 @@ export default function Home() {
   ];
   return (
     <div className="screen-fit mx-auto flex w-full max-w-md flex-col px-4 pb-4 pt-4">
-      <p className="reveal text-[15px] text-faint" style={d(0)}>{hello}</p>
-      <h1 className="reveal mt-1 font-display text-[34px] leading-[38px]" style={d(40)}>One selfie. One small daily plan.</h1>
+      <p className="reveal text-[15px] text-faint" style={d(0)}>{t(hello)}</p>
+      <h1 className="reveal mt-1 font-display text-[34px] leading-[38px]" style={d(40)}>{t("One selfie. One small daily plan.")}</h1>
       <div className="reveal my-auto flex items-center gap-4 py-3" style={d(100)}>
-        <ScoreDial value={72} label="example" size={128} />
+        <ScoreDial value={72} label={t("example")} size={128} />
         <ul className="flex flex-col gap-2 text-[14px] leading-5">
-          {gets.map(([t, x]) => (
-            <li key={t}><span className="text-text">{t}</span> <span className="text-muted">{x}</span></li>
+          {gets.map(([h, x]) => (
+            <li key={h}><span className="text-text">{t(h)}</span> <span className="text-muted">{t(x)}</span></li>
           ))}
         </ul>
       </div>
       <div className="reveal flex flex-col gap-2" style={d(160)}>
         {name ? (
           <>
-            <LinkButton href="/scan">{`Continue ${name}`}</LinkButton>
-            <LinkButton href="/start" variant="secondary">Build a new plan</LinkButton>
+            <LinkButton href="/scan">{t("Continue {name}", { name })}</LinkButton>
+            <LinkButton href="/start" variant="secondary">{t("Build a new plan")}</LinkButton>
           </>
         ) : (
-          <LinkButton href="/start">Build my plan</LinkButton>
+          <LinkButton href="/start">{t("Build my plan")}</LinkButton>
         )}
-        <p className="pt-1 text-center text-[13px] text-faint">About 3 minutes. The photo is never stored. An AI estimate, not medical advice.</p>
+        <button type="button" onClick={() => setLang(lang === "he" ? "en" : "he")} className="min-h-11 text-sm text-muted underline-offset-2 hover:underline">{lang === "he" ? "English" : "עברית"}</button>
+        <p className="text-center text-[13px] text-faint">{t("About 3 minutes. The photo is never stored. An AI estimate, not medical advice.")}</p>
       </div>
     </div>
   );
