@@ -1,9 +1,9 @@
 import type { Analysis, Metric } from "./types";
 import { minutesOf, type Answers } from "./questions";
 
-const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
+export const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
 // Comma-separated list, tried in order if a model is unavailable for your key.
-const MODELS = (process.env.NVIDIA_MODEL || "google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b")
+export const MODELS = (process.env.NVIDIA_MODEL || "google/gemma-3-12b-it,nvidia/nemotron-3.5-super-vl-120b-a12b")
   .split(",")
   .map((m) => m.trim())
   .filter(Boolean);
