@@ -2,11 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { Nav } from "@/components/Nav";
 import { AppChrome } from "@/components/AppChrome";
 import { RegisterSW } from "@/components/RegisterSW";
-import { Young_Serif, Source_Serif_4 } from "next/font/google";
+import { Secular_One, Assistant } from "next/font/google";
 import "./globals.css";
 
-const display = Young_Serif({ variable: "--font-young-serif", subsets: ["latin"], weight: "400" });
-const text = Source_Serif_4({ variable: "--font-source-serif", subsets: ["latin"] });
+const display = Secular_One({ variable: "--font-display-face", subsets: ["latin", "hebrew"], weight: "400" });
+const text = Assistant({ variable: "--font-body-face", subsets: ["latin", "hebrew"] });
 
 export const metadata: Metadata = {
   title: "Glow Lab",

@@ -30,8 +30,8 @@ function cover(c: CanvasRenderingContext2D, img: CanvasImageSource & { width: nu
 
 /** Draws the 1080x1920 story card. Photos are optional and only ever live in this canvas. */
 export async function drawShareCard(canvas: HTMLCanvasElement, p: Progress, planName: string, before?: ImageBitmap, after?: ImageBitmap) {
-  const display = family("--font-young-serif", "serif");
-  const body = family("--font-source-serif", "serif");
+  const display = family("--font-display-face", "serif");
+  const body = family("--font-body-face", "serif");
   try { await Promise.all([document.fonts.load(`80px ${display}`), document.fonts.load(`40px ${body}`)]); } catch { /* use fallback fonts */ }
   canvas.width = W;
   canvas.height = H;
