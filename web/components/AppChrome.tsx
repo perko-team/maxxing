@@ -63,7 +63,8 @@ export function AppChrome() {
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70" onClick={() => setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label={t("Coach")} onClick={(e) => e.stopPropagation()} className="reveal h-[82dvh] w-full max-w-md rounded-t-md border-t border-border bg-bg">
+          <div role="dialog" aria-modal="true" aria-label={t("Coach")} onClick={(e) => e.stopPropagation()} className="reveal flex h-[82dvh] w-full max-w-md flex-col rounded-t-3xl border-t border-border bg-bg pt-2">
+            <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-border-input" aria-hidden />
             <CoachChat onClose={() => setOpen(false)} />
           </div>
         </div>

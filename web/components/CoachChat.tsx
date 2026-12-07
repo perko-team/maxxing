@@ -84,7 +84,7 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
 
   if (!ready) return null;
   return (
-    <div className={`mx-auto flex w-full max-w-md flex-col px-4 ${onClose ? "h-full" : "screen-fit"}`}>
+    <div className={`mx-auto flex w-full max-w-md flex-col px-4 ${onClose ? "min-h-0 flex-1" : "screen-fit"}`}>
       <div className="flex items-center justify-between py-1">
         <h2 className="font-display text-[26px] leading-8">{t("Coach")}</h2>
         <div className="flex items-center">
@@ -108,16 +108,16 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
         )}
         {msgs.map((m, k) => (
           <div key={k} className={m.role === "user" ? "flex justify-end" : "flex flex-col items-start gap-1.5"}>
-            <p dir="auto" className={`max-w-[88%] whitespace-pre-wrap rounded-md px-3 py-2 text-[15px] leading-6 ${m.role === "user" ? "bg-accent text-on-accent" : "bg-surface"}`}>{m.content}</p>
+            <p dir="auto" className={`max-w-[85%] whitespace-pre-wrap px-3.5 py-2.5 text-[15px] leading-6 ${m.role === "user" ? "rounded-2xl rounded-ee-md bg-accent text-on-accent" : "rounded-2xl rounded-es-md bg-surface"}`}>{m.content}</p>
             {m.actions?.map((a, ai) => {
               const r = m.result?.[ai];
               return (
-                <div key={ai} className="flex w-full max-w-[88%] items-center gap-2 rounded-md border border-border bg-bg px-3 py-2">
+                <div key={ai} className={`flex w-full max-w-[85%] items-center gap-3 rounded-2xl border px-3.5 py-2.5 ${r === "ok" ? "border-accent/40" : "border-border"} bg-bg`}>
                   <p dir="auto" className="min-w-0 flex-1 text-[13px] leading-5 text-muted">{describeAction(a, t)}{r && r !== "ok" ? <span className="block text-danger">{r}</span> : null}</p>
                   {r === "ok" ? (
-                    <span className="shrink-0 text-sm text-accent" role="status">{t("Done")}</span>
+                    <span className="shrink-0 text-sm font-medium text-accent" role="status">✓ {t("Done")}</span>
                   ) : (
-                    <Button variant="secondary" className="min-h-9 shrink-0 px-3 text-sm" onClick={() => void apply(k, ai)}>{t("Apply")}</Button>
+                    <Button variant="secondary" className="min-h-9 shrink-0 rounded-full px-4 text-sm" onClick={() => void apply(k, ai)}>{t("Apply")}</Button>
                   )}
                 </div>
               );
@@ -131,7 +131,7 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
         <div ref={end} />
       </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 pb-3 pt-1">
+      <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 pb-[max(12px,env(safe-area-inset-bottom))] pt-2">
         <input
           dir="auto"
           value={text}
