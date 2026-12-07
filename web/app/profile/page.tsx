@@ -26,6 +26,7 @@ export default function Profile() {
   const [note, setNote] = useState("");
 
   useEffect(() => {
+    const load = () => {
     const s = latestScan() ?? null;
     const p = getProfile();
     setScan(s);
@@ -37,6 +38,10 @@ export default function Profile() {
     const start = new Date(p?.createdAt ?? s?.createdAt ?? Date.now());
     const mid = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     setDay(Math.min(30, Math.max(1, Math.floor((mid(new Date()) - mid(start)) / DAY_MS) + 1)));
+    };
+    load();
+    window.addEventListener("gl:plan-changed", load);
+    return () => window.removeEventListener("gl:plan-changed", load);
   }, []);
 
   if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label={t("Loading")} />;
@@ -60,7 +65,7 @@ export default function Profile() {
         setOn(false);
         setNote(t("Reminder turned off."));
       } else {
-        await enableReminder(time, getProfile()?.planName);
+        await enableReminder(time, getProfile()?.planName, lang);
         try { window.localStorage.setItem("gl.remind", time); } catch { /* ignore */ }
         setOn(true);
         setNote(t("We will remind you every day at {time}.", { time }));
@@ -74,7 +79,7 @@ export default function Profile() {
   const changeTime = async (tm: string) => {
     setTime(tm);
     if (on) { // re-save with the new time
-      try { await enableReminder(tm, getProfile()?.planName); window.localStorage.setItem("gl.remind", tm); setNote(t("Reminder moved to {time}.", { time: tm })); } catch { setNote(t("Could not change the time.")); }
+      try { await enableReminder(tm, getProfile()?.planName, lang); window.localStorage.setItem("gl.remind", tm); setNote(t("Reminder moved to {time}.", { time: tm })); } catch { setNote(t("Could not change the time.")); }
     }
   };
   const supportNote: Record<PushSupport, string> = {
@@ -87,7 +92,7 @@ export default function Profile() {
   const wipe = (to: string) => { clearAll(); clearProfile(); try { window.localStorage.removeItem("gl.have"); } catch { /* ignore */ } router.push(to); };
 
   return (
-    <div className="screen-fit mx-auto flex max-w-md flex-col gap-3 px-4 pb-4 pt-2">
+    <div className="screen mx-auto flex max-w-md flex-col gap-3 px-4 pb-20 pt-2">
       <h1 className="font-display text-[28px] leading-8">{t("Profile")}</h1>
 
       <section className="rounded-md bg-surface p-4" aria-label={t("Plan summary")}>
@@ -114,7 +119,7 @@ export default function Profile() {
         <span className="text-sm text-faint">{t("Language")}</span>
         <div className="flex gap-1" role="group" aria-label={t("Language")}>
           {([["en", "English"], ["he", "עברית"]] as const).map(([code, label]) => (
-            <button key={code} type="button" onClick={() => setLang(code)} aria-pressed={lang === code} className={`min-h-10 rounded-md px-3 text-[15px] transition-colors ${lang === code ? "bg-accent text-on-accent" : "bg-raised text-muted hover:text-text"}`}>{label}</button>
+            <button key={code} type="button" onClick={() => { setLang(code); if (on) void enableReminder(time, getProfile()?.planName, code).catch(() => {}); }} aria-pressed={lang === code} className={`min-h-10 rounded-md px-3 text-[15px] transition-colors ${lang === code ? "bg-accent text-on-accent" : "bg-raised text-muted hover:text-text"}`}>{label}</button>
           ))}
         </div>
       </section>

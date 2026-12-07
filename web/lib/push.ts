@@ -36,7 +36,7 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
 }
 
 /** Ask permission, subscribe, and save the subscription with the chosen local time. */
-export async function enableReminder(time: string, planName?: string): Promise<void> {
+export async function enableReminder(time: string, planName?: string, lang: "en" | "he" = "en"): Promise<void> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error("Notifications were not allowed.");
   const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js"));
@@ -52,6 +52,7 @@ export async function enableReminder(time: string, planName?: string): Promise<v
       time,
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
       planName: planName?.slice(0, 28),
+      lang,
     }),
   });
   if (!res.ok) {

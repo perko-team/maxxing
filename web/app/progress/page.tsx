@@ -52,7 +52,7 @@ export default function ProgressPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-6">
+    <div className="mx-auto flex w-full max-w-md flex-col px-4 pb-20">
       <h1 className="font-display text-[26px] leading-8">{t("Progress")}</h1>
       <p className="text-sm text-faint">{p.compared ? t("Day {day}, {n} measurements", { day: p.day, n: p.scans }) : t("Day 1, one measurement")}</p>
 

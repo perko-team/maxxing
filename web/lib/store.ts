@@ -74,6 +74,22 @@ export function saveDay(date: string, done: number, total: number) {
   write(DAYS, m);
 }
 
+/** Replace the routine of a scan. When a step was removed, done-marks after it shift down by one so they stay on the right step. */
+export function setRoutine(scanId: string, routine: Scan["analysis"]["routine"], removedIndex?: number) {
+  write(SCANS, listScans().map((s) => (s.id === scanId ? { ...s, analysis: { ...s.analysis, routine } } : s)));
+  if (removedIndex === undefined) return;
+  const map = doneMap();
+  const next: Record<string, boolean> = {};
+  for (const [k, v] of Object.entries(map)) {
+    const [id, date, idx] = k.split(":");
+    if (id !== scanId) { next[k] = v; continue; }
+    const i = Number(idx);
+    if (i === removedIndex) continue;
+    next[`${id}:${date}:${i > removedIndex ? i - 1 : i}`] = v;
+  }
+  write(TASKS, next);
+}
+
 export function clearAll() {
   try {
     window.localStorage.removeItem(SCANS);

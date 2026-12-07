@@ -27,21 +27,28 @@ export default function Routine() {
   const [plan, setPlan] = useState<string>();
   const [startIso, setStartIso] = useState<string>();
   const [logs, setLogs] = useState<Record<string, DayLog>>({});
+  const [rev, setRev] = useState(0);
 
   useEffect(() => {
-    const s = latestScan() ?? null;
-    const p = getProfile();
-    setScan(s);
-    setPlan(p?.planName);
-    setStartIso(p?.createdAt ?? s?.createdAt ?? new Date().toISOString());
-    setLogs(dayLogs());
+    const load = () => {
+      const s = latestScan() ?? null;
+      const p = getProfile();
+      setScan(s);
+      setPlan(p?.planName);
+      setStartIso(p?.createdAt ?? s?.createdAt ?? new Date().toISOString());
+      setLogs(dayLogs());
+    };
+    load();
+    const again = () => { load(); setRev((n) => n + 1); };
+    window.addEventListener("gl:plan-changed", again);
+    return () => window.removeEventListener("gl:plan-changed", again);
   }, []);
 
   if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label={t("Loading plan")} />;
   if (scan === null || !startIso) {
     return <EmptyState title={t("No plan yet. Answer a few questions and we will build one.")} action={<LinkButton href="/start">{t("Build my plan")}</LinkButton>} />;
   }
-  return <Home scan={scan} plan={plan} startIso={startIso} initialLogs={logs} />;
+  return <Home key={rev} scan={scan} plan={plan} startIso={startIso} initialLogs={logs} />;
 }
 
 function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string; startIso: string; initialLogs: Record<string, DayLog> }) {
