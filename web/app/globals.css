@@ -70,5 +70,6 @@ body {
   .reveal { opacity: 1; }
 }
 
-.screen { min-height: calc(100dvh - 56px); }
-.screen-fit { height: calc(100dvh - 56px); }
+.screen { min-height: calc(100dvh - 56px - var(--bar, 0px)); }
+.screen-fit { height: calc(100dvh - 56px - var(--bar, 0px)); }
+main { padding-bottom: var(--bar, 0px); }

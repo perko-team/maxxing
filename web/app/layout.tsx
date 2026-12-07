@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nav } from "@/components/Nav";
+import { AppChrome } from "@/components/AppChrome";
 import { RegisterSW } from "@/components/RegisterSW";
 import { Young_Serif, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <Nav />
         </header>
         <main>{children}</main>
+        <AppChrome />
         <RegisterSW />
       </body>
     </html>
