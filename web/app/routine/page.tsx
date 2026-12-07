@@ -182,7 +182,7 @@ function Home({ scan, plan, startIso, initialLogs }: { scan: Scan; plan?: string
         <p className="figure text-sm text-faint">{doneCount} of {today.length} done</p>
       </div>
 
-      <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto" aria-label="Today's checklist">
+      <ul className="mt-2 flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-16" aria-label="Today's checklist">
         {today.map(({ s, i }) => {
           const done = isTaskDone(scan.id, date, i);
           return (
