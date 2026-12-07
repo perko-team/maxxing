@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nav } from "@/components/Nav";
 import { AppChrome } from "@/components/AppChrome";
+import { LangProvider } from "@/lib/i18n";
 import { RegisterSW } from "@/components/RegisterSW";
 import { Secular_One, Assistant } from "next/font/google";
 import "./globals.css";
@@ -19,14 +20,16 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body className={`${display.variable} ${text.variable} min-h-screen antialiased`}>
+        <LangProvider>
         <header className="mx-auto flex h-14 w-[min(1180px,calc(100%-2*max(20px,4vw)))] items-center justify-between">
           <Nav />
         </header>
         <main>{children}</main>
         <AppChrome />
         <RegisterSW />
+        </LangProvider>
       </body>
     </html>
   );

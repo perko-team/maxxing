@@ -1,5 +1,6 @@
 "use client";
 import { useCountUp, useMounted } from "./motion";
+import { useT } from "@/lib/i18n";
 
 /** Score ring with a fine ruler of ticks around it: the product's signature detail. */
 export function ScoreDial({ value, label, size = 152, potential }: { value: number; label: string; size?: number; potential?: number }) {
@@ -9,7 +10,7 @@ export function ScoreDial({ value, label, size = 152, potential }: { value: numb
   const c = 2 * Math.PI * r;
   const ticks = Array.from({ length: 60 }, (_, i) => i);
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${value} out of 100`}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${label}: ${value} / 100`}>
       <svg width={size} height={size} aria-hidden="true">
         {ticks.map((i) => {
           const a = (i / 60) * 2 * Math.PI - Math.PI / 2;
@@ -52,7 +53,7 @@ export function FeatureBar({ label, value }: { label: string; value: number }) {
     <div>
       <div className="flex justify-between text-sm">
         <span>{label}</span>
-        <span className="figure text-muted" aria-label={`${value} out of 100`}>{shown}</span>
+        <span className="figure text-muted" aria-label={`${value} / 100`}>{shown}</span>
       </div>
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
         <div className="h-full rounded-full bg-muted" style={{ width: mounted ? `${value}%` : 0, transition: "width 800ms cubic-bezier(.22,1,.36,1)" }} />
@@ -88,7 +89,7 @@ export function Radar({ axes, previous, size = 280 }: { axes: Axis[]; previous?:
   const cur = axes.map((a, i) => pt(i, a.value / 100));
   const desc = axes.map((a) => `${a.label} ${a.value}`).join(", ");
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto w-full max-w-[320px]" role="img" aria-label={`Radar chart: ${desc}`}>
+    <svg viewBox={`0 0 ${size} ${size}`} className="mx-auto w-full max-w-[320px]" role="img" aria-label={desc}>
       {[0.25, 0.5, 0.75, 1].map((k) => <polygon key={k} points={ring(k)} fill="none" stroke="var(--color-border)" strokeWidth="1" />)}
       {axes.map((_, i) => {
         const [x, y] = pt(i, 1);
@@ -131,7 +132,7 @@ export function TrendLine({ points }: { points: number[] }) {
   const d = xy.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(" ");
   const last = xy[xy.length - 1];
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label={`Score over time: ${points.join(", ")}`}>
+    <svg viewBox={`0 0 ${w} ${h}`} className="w-full" role="img" aria-label={points.join(", ")}>
       {[0.25, 0.5, 0.75].map((k) => <line key={k} x1="0" x2={w} y1={h * k} y2={h * k} stroke="var(--color-border)" strokeWidth="1" />)}
       <path d={d} fill="none" stroke="var(--color-text-muted)" strokeWidth="1.5" strokeDasharray="1000" style={{ ["--len" as string]: 1000, animation: "draw 900ms cubic-bezier(.22,1,.36,1) forwards" }} />
       <circle cx={last[0]} cy={last[1]} r="4.5" fill="var(--color-accent)" />
@@ -144,7 +145,7 @@ export function ProgressRing({ done, total, size = 64 }: { done: number; total: 
   const c = 2 * Math.PI * r;
   const frac = total ? done / total : 0;
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${done} of ${total} tasks done`}>
+    <div className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${done}/${total}`}>
       <svg width={size} height={size} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--color-border)" strokeWidth="5" />
         <circle
@@ -160,17 +161,18 @@ export function ProgressRing({ done, total, size = 64 }: { done: number; total: 
 
 /** One metric: now vs potential. Solid bar is now, lighter segment is the reachable gain. */
 export function MetricRow({ label, current, potential, note }: { label: string; current: number; potential: number; note?: string }) {
+  const t = useT();
   const mounted = useMounted(100);
   const now = useCountUp(current, 900);
   return (
-    <li className="rounded-md bg-surface px-3 py-2.5" aria-label={`${label}: now ${current}, potential ${potential}`}>
+    <li className="rounded-md bg-surface px-3 py-2.5" aria-label={`${t(label)}: ${t("now")} ${current}, ${t("potential")} ${potential}`}>
       <div className="flex items-baseline justify-between text-sm">
-        <span>{label}</span>
-        <span className="figure"><span>{now}</span> <span className="text-faint">to</span> <span className="text-accent">{potential}</span></span>
+        <span>{t(label)}</span>
+        <span className="figure"><span>{now}</span> <span className="text-faint">{t("to")}</span> <span className="text-accent">{potential}</span></span>
       </div>
       <div className="relative mt-2 h-1 rounded-full bg-border" aria-hidden="true">
-        <div className="absolute inset-y-0 left-0 rounded-full bg-accent/35" style={{ width: mounted ? `${potential}%` : 0, transition: "width 900ms 150ms cubic-bezier(.22,1,.36,1)" }} />
-        <div className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: mounted ? `${current}%` : 0, transition: "width 800ms cubic-bezier(.22,1,.36,1)" }} />
+        <div className="absolute inset-y-0 start-0 rounded-full bg-accent/35" style={{ width: mounted ? `${potential}%` : 0, transition: "width 900ms 150ms cubic-bezier(.22,1,.36,1)" }} />
+        <div className="absolute inset-y-0 start-0 rounded-full bg-accent" style={{ width: mounted ? `${current}%` : 0, transition: "width 800ms cubic-bezier(.22,1,.36,1)" }} />
       </div>
       {note && <p className="mt-1.5 line-clamp-1 text-[12px] text-faint">{note}</p>}
     </li>

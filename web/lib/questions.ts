@@ -51,6 +51,7 @@ export const QUESTIONS: Question[] = [
   { id: "commit", title: "Ready to give 30 days one small step at a time?", hint: "Press and hold the button to commit", kind: "hold", effect: true, options: [] },
 ];
 
+type T = (text: string, params?: Record<string, string | number>) => string;
 export type Answers = Record<string, string | string[]>;
 export type Profile = { answers: Answers; planName: string; createdAt: string };
 
@@ -60,7 +61,7 @@ export function minutesOf(a: Answers): number {
 }
 
 /** A short plan name suggestion built from the user's first goal. */
-export function suggestNames(a: Answers): string[] {
+export function suggestNames(a: Answers, t: T = (x) => x): string[] {
   const goal = Array.isArray(a.goals) ? a.goals[0] : undefined;
   const byGoal: Record<string, string> = {
     "Clearer skin": "Clear Skin Reset",
@@ -70,7 +71,7 @@ export function suggestNames(a: Answers): string[] {
     "Better style": "Style Upgrade",
     "More confidence": "Confidence Month",
   };
-  return [goal ? byGoal[goal] : "My Glow Plan", "Day One", "30 Day Glow", "The New Me"];
+  return [goal ? byGoal[goal] : "My Glow Plan", "Day One", "30 Day Glow", "The New Me"].map((n) => t(n));
 }
 
 /** A short card shown between questions. Facts name their source. Personal lines come only from the person's own answers. */
@@ -79,7 +80,7 @@ export type Fact = {
   stat: string;
   body: string;
   source: string;
-  personal?: (a: Answers) => string | undefined;
+  personal?: (a: Answers, t: T) => string | undefined;
 };
 
 const g = (a: Answers, k: string) => String(a[k] ?? "");
@@ -90,16 +91,16 @@ export const FACTS: Fact[] = [
     stat: "66 days",
     body: "In a study of habit formation, the typical time for a new habit to feel automatic was 66 days. Missing a single day did not meaningfully slow it down.",
     source: "Lally and colleagues, European Journal of Social Psychology, 2009",
-    personal: (a) => (a.confidence ? `You said ${a.confidence} out of 10 today. Keep that number in mind for day 30.` : undefined),
+    personal: (a, t) => (a.confidence ? t("You said {n} out of 10 today. Keep that number in mind for day 30.", { n: String(a.confidence) }) : undefined),
   },
   {
     after: "stress",
     stat: "7 to 9 hours",
     body: "Adults are generally advised to sleep 7 to 9 hours. In a small study, people looked less healthy and less attractive to observers after a night of restricted sleep.",
     source: "Axelsson and colleagues, BMJ, 2010 (23 participants)",
-    personal: (a) => {
+    personal: (a, t) => {
       const s = g(a, "sleep");
-      return s === "Under 5 hours" || s === "5 to 6 hours" ? "You sleep less than that, so sleep is likely your biggest lever." : s ? "Your sleep is already in a good range. We will protect it." : undefined;
+      return s === "Under 5 hours" || s === "5 to 6 hours" ? t("You sleep less than that, so sleep is likely your biggest lever.") : s ? t("Your sleep is already in a good range. We will protect it.") : undefined;
     },
   },
   {
@@ -107,23 +108,28 @@ export const FACTS: Fact[] = [
     stat: "24% less",
     body: "In a trial of about 900 adults followed for four and a half years, people who used sunscreen daily showed 24% less increase in skin aging than those who used it when they chose.",
     source: "Hughes and colleagues, Annals of Internal Medicine, 2013",
-    personal: (a) => (g(a, "sun") === "Every day" ? "You already wear it every day. That is the best habit on the list." : g(a, "sun") ? "Daily sunscreen will be one of your first steps." : undefined),
+    personal: (a, t) => (g(a, "sun") === "Every day" ? t("You already wear it every day. That is the best habit on the list.") : g(a, "sun") ? t("Daily sunscreen will be one of your first steps.") : undefined),
   },
   {
     after: "block",
     stat: "Plan the when",
     body: "A review of 94 studies found that deciding in advance when and where you will do a habit makes people clearly more likely to follow through.",
     source: "Gollwitzer and Sheeran, Advances in Experimental Social Psychology, 2006",
-    personal: (a) => (g(a, "block") ? `You said your main obstacle is: ${g(a, "block").toLowerCase()}. Your plan is built around it.` : undefined),
+    personal: (a, t) => {
+      const b = g(a, "block");
+      if (!b) return undefined;
+      const shown = t(b);
+      return t("You said your main obstacle is: {x}. Your plan is built around it.", { x: shown === b ? b.toLowerCase() : shown });
+    },
   },
   {
     after: "tried",
     stat: "Your answers",
     body: "Here is what your answers already show. Nothing here is a score, it only shapes the plan.",
     source: "Based only on what you told us",
-    personal: (a) => {
+    personal: (a, t) => {
       const good = [g(a, "sleep") === "7 to 8 hours" || g(a, "sleep") === "9 hours or more", g(a, "water") === "More than 2 litres", g(a, "sun") === "Every day", g(a, "move") === "3 or more times a week"].filter(Boolean).length;
-      return `${good} of 4 key habits (sleep, water, sunscreen, exercise) are already in good shape. The other ${4 - good} are where your plan will focus.`;
+      return t("{n} of 4 key habits (sleep, water, sunscreen, exercise) are already in good shape. The other {m} are where your plan will focus.", { n: good, m: 4 - good });
     },
   },
 ];

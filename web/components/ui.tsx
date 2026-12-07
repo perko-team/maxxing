@@ -1,4 +1,6 @@
+"use client";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useT } from "@/lib/i18n";
 
 const base =
   "inline-flex min-h-11 items-center justify-center rounded-md px-4 text-[15px] font-medium transition-[background-color,opacity,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50";
@@ -32,9 +34,10 @@ export function LinkButton({ href, variant = "primary", children }: { href: stri
 }
 
 export function Disclaimer() {
+  const t = useT();
   return (
     <p className="rounded-md border border-border bg-surface p-4 text-[13px] leading-5 text-muted">
-      These scores are an AI estimate, not an objective measure of you. Use them as a starting point for small habits.
+      {t("These scores are an AI estimate, not an objective measure of you. Use them as a starting point for small habits.")}
     </p>
   );
 }

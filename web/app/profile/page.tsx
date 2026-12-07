@@ -6,11 +6,13 @@ import { clearAll, dayLogs, latestScan } from "@/lib/store";
 import { clearProfile, getProfile, saveProfile } from "@/lib/profile";
 import { currentSubscription, disableReminder, enableReminder, pushSupport, type PushSupport } from "@/lib/push";
 import type { Scan } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 const DAY_MS = 86_400_000;
 
 export default function Profile() {
   const router = useRouter();
+  const { t, lang, setLang } = useI18n();
   const [scan, setScan] = useState<Scan | null | undefined>(undefined);
   const [name, setName] = useState("");
   const [saved, setSaved] = useState(false);
@@ -37,8 +39,8 @@ export default function Profile() {
     setDay(Math.min(30, Math.max(1, Math.floor((mid(new Date()) - mid(start)) / DAY_MS) + 1)));
   }, []);
 
-  if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label="Loading" />;
-  if (scan === null) return <EmptyState title="No plan yet." action={<LinkButton href="/start">Build my plan</LinkButton>} />;
+  if (scan === undefined) return <div className="mx-auto mt-10 h-48 max-w-md animate-pulse rounded-md bg-surface" aria-label={t("Loading")} />;
+  if (scan === null) return <EmptyState title={t("No plan yet.")} action={<LinkButton href="/start">{t("Build my plan")}</LinkButton>} />;
 
   const rename = () => {
     const p = getProfile();
@@ -56,46 +58,46 @@ export default function Profile() {
       if (on) {
         await disableReminder();
         setOn(false);
-        setNote("Reminder turned off.");
+        setNote(t("Reminder turned off."));
       } else {
         await enableReminder(time, getProfile()?.planName);
         try { window.localStorage.setItem("gl.remind", time); } catch { /* ignore */ }
         setOn(true);
-        setNote(`We will remind you every day at ${time}.`);
+        setNote(t("We will remind you every day at {time}.", { time }));
       }
     } catch (e) {
-      setNote(e instanceof Error ? e.message : "Something went wrong.");
+      setNote(e instanceof Error ? t(e.message) : t("Something went wrong."));
     } finally {
       setBusy(false);
     }
   };
-  const changeTime = async (t: string) => {
-    setTime(t);
+  const changeTime = async (tm: string) => {
+    setTime(tm);
     if (on) { // re-save with the new time
-      try { await enableReminder(t, getProfile()?.planName); window.localStorage.setItem("gl.remind", t); setNote(`Reminder moved to ${t}.`); } catch { setNote("Could not change the time."); }
+      try { await enableReminder(tm, getProfile()?.planName); window.localStorage.setItem("gl.remind", tm); setNote(t("Reminder moved to {time}.", { time: tm })); } catch { setNote(t("Could not change the time.")); }
     }
   };
   const supportNote: Record<PushSupport, string> = {
     ok: "",
-    "no-key": "Reminders are not set up on this server yet.",
-    unsupported: "This browser cannot show reminders.",
-    "ios-install": "On iPhone, tap Share, then Add to Home Screen, and open the app from there to turn reminders on.",
-    denied: "Notifications are blocked. Allow them in your browser settings.",
+    "no-key": t("Reminders are not set up on this server yet."),
+    unsupported: t("This browser cannot show reminders."),
+    "ios-install": t("On iPhone, tap Share, then Add to Home Screen, and open the app from there to turn reminders on."),
+    denied: t("Notifications are blocked. Allow them in your browser settings."),
   };
   const wipe = (to: string) => { clearAll(); clearProfile(); try { window.localStorage.removeItem("gl.have"); } catch { /* ignore */ } router.push(to); };
 
   return (
-    <div className="screen-fit mx-auto flex max-w-md flex-col gap-4 px-4 pb-4 pt-2">
-      <h1 className="font-display text-[28px] leading-8">Profile</h1>
+    <div className="screen-fit mx-auto flex max-w-md flex-col gap-3 px-4 pb-4 pt-2">
+      <h1 className="font-display text-[28px] leading-8">{t("Profile")}</h1>
 
-      <section className="rounded-md bg-surface p-4" aria-label="Plan summary">
-        <div className="flex justify-between text-sm"><span className="text-faint">Day</span><span className="figure">{day} of 30</span></div>
-        <div className="mt-2 flex justify-between text-sm"><span className="text-faint">Tasks done</span><span className="figure">{tasks}</span></div>
-        <div className="mt-2 flex justify-between text-sm"><span className="text-faint">Starting score</span><span className="figure">{scan.analysis.overall_score}</span></div>
+      <section className="rounded-md bg-surface p-4" aria-label={t("Plan summary")}>
+        <div className="flex justify-between text-sm"><span className="text-faint">{t("Day")}</span><span className="figure">{t("{day} of 30", { day })}</span></div>
+        <div className="mt-2 flex justify-between text-sm"><span className="text-faint">{t("Tasks done")}</span><span className="figure">{tasks}</span></div>
+        <div className="mt-2 flex justify-between text-sm"><span className="text-faint">{t("Starting score")}</span><span className="figure">{scan.analysis.overall_score}</span></div>
       </section>
 
-      <section aria-label="Plan name">
-        <label htmlFor="plan-name" className="text-sm text-faint">Plan name</label>
+      <section aria-label={t("Plan name")}>
+        <label htmlFor="plan-name" className="text-sm text-faint">{t("Plan name")}</label>
         <div className="mt-1 flex gap-2">
           <input
             id="plan-name"
@@ -104,16 +106,25 @@ export default function Profile() {
             onChange={(e) => setName(e.target.value)}
             className="min-h-12 min-w-0 flex-1 rounded-md border border-border-input bg-surface px-3 text-[16px] outline-none focus-visible:border-accent"
           />
-          <Button variant="secondary" onClick={rename} disabled={!name.trim()}>{saved ? "Saved" : "Save"}</Button>
+          <Button variant="secondary" onClick={rename} disabled={!name.trim()}>{saved ? t("Saved") : t("Save")}</Button>
         </div>
       </section>
 
-      <section aria-label="Daily reminder" className="rounded-md bg-surface p-3">
+      <section aria-label={t("Language")} className="flex items-center justify-between rounded-md bg-surface p-3">
+        <span className="text-sm text-faint">{t("Language")}</span>
+        <div className="flex gap-1" role="group" aria-label={t("Language")}>
+          {([["en", "English"], ["he", "עברית"]] as const).map(([code, label]) => (
+            <button key={code} type="button" onClick={() => setLang(code)} aria-pressed={lang === code} className={`min-h-10 rounded-md px-3 text-[15px] transition-colors ${lang === code ? "bg-accent text-on-accent" : "bg-raised text-muted hover:text-text"}`}>{label}</button>
+          ))}
+        </div>
+      </section>
+
+      <section aria-label={t("Daily reminder")} className="rounded-md bg-surface p-3">
         <div className="flex items-center gap-2">
-          <label htmlFor="remind-time" className="text-sm text-faint">Remind me at</label>
+          <label htmlFor="remind-time" className="text-sm text-faint">{t("Remind me at")}</label>
           <input id="remind-time" type="time" value={time} onChange={(e) => void changeTime(e.target.value)} className="min-h-10 rounded-md border border-border-input bg-bg px-2 text-[16px]" />
           <Button variant={on ? "secondary" : "primary"} className="ms-auto min-h-10 whitespace-nowrap px-3" onClick={toggleReminder} disabled={busy || support !== "ok"}>
-            {busy ? "..." : on ? "Turn off" : "Turn on"}
+            {busy ? "..." : on ? t("Turn off") : t("Turn on")}
           </Button>
         </div>
         {(support !== "ok" || note) && <p className="mt-2 text-[13px] leading-5 text-muted" aria-live="polite">{support !== "ok" ? supportNote[support] : note}</p>}
@@ -121,14 +132,14 @@ export default function Profile() {
 
       <div className="mt-auto flex flex-col gap-2">
         <div className="grid grid-cols-2 gap-2">
-          <LinkButton href="/products" variant="secondary">What you need</LinkButton>
-          <LinkButton href="/scan" variant="secondary">Measure again</LinkButton>
+          <LinkButton href="/products" variant="secondary">{t("What you need")}</LinkButton>
+          <LinkButton href="/scan" variant="secondary">{t("Measure again")}</LinkButton>
         </div>
         <Button variant="secondary" onClick={() => (armed === "new" ? wipe("/start") : setArmed("new"))}>
-          {armed === "new" ? "Tap again: erase this plan and start new" : "Start a new plan"}
+          {armed === "new" ? t("Tap again: erase this plan and start new") : t("Start a new plan")}
         </Button>
         <Button variant="ghost" onClick={() => (armed === "delete" ? wipe("/") : setArmed("delete"))}>
-          {armed === "delete" ? "Tap again to delete everything" : "Delete my data"}
+          {armed === "delete" ? t("Tap again to delete everything") : t("Delete my data")}
         </Button>
       </div>
     </div>
