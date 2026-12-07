@@ -12,7 +12,9 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT")!, Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-  const { data, error } = await db.from("push_subscriptions").select("endpoint,p256dh,auth,remind_at,tz,plan_name,last_sent_on");
+  // The lang column comes from migration 002. Fall back to the old columns if it is not there yet.
+  let { data, error } = await db.from("push_subscriptions").select("endpoint,p256dh,auth,remind_at,tz,plan_name,last_sent_on,lang");
+  if (error) ({ data, error } = await db.from("push_subscriptions").select("endpoint,p256dh,auth,remind_at,tz,plan_name,last_sent_on"));
   if (error) return new Response(error.message, { status: 500 });
 
   const now = new Date();
@@ -20,7 +22,7 @@ Deno.serve(async (req) => {
   let sent = 0, removed = 0, failed = 0;
 
   await Promise.all(due.map(async (r) => {
-    const payload = JSON.stringify({ title: r.plan_name || "Glow Lab", body: "Your steps for today are ready.", url: "/routine" });
+    const payload = JSON.stringify({ title: r.plan_name || "Glow Lab", body: r.lang === "he" ? "המשימות שלך להיום מוכנות." : "Your steps for today are ready.", url: "/routine" });
     try {
       await webpush.sendNotification({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, { TTL: 3600 });
       await db.from("push_subscriptions").update({ last_sent_on: localParts(now, r.tz).date }).eq("endpoint", r.endpoint);

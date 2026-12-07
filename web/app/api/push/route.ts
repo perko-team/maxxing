@@ -31,7 +31,7 @@ const validTz = (tz: unknown): tz is string => {
 export async function POST(req: Request) {
   const cfg = config();
   if (!cfg) return NextResponse.json({ error: "Reminders are not set up on this server." }, { status: 503 });
-  let body: { subscription?: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }; time?: unknown; tz?: unknown; planName?: unknown };
+  let body: { subscription?: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }; time?: unknown; tz?: unknown; planName?: unknown; lang?: unknown };
   try { body = await req.json(); } catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
   const sub = body.subscription;
   const p256dh = sub?.keys?.p256dh;
@@ -50,16 +50,25 @@ export async function POST(req: Request) {
     tz: body.tz,
     plan_name: typeof body.planName === "string" ? body.planName.slice(0, 28) : null,
     last_sent_on: null as string | null,
+    lang: body.lang === "he" ? "he" : "en",
   };
-  let res: Response | undefined;
-  try {
-    res = await fetch(`${cfg.url}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
-      method: "POST",
-      headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
-      body: JSON.stringify(row),
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch { /* handled below */ }
+  const save = async (payload: Record<string, unknown>) => {
+    try {
+      return await fetch(`${cfg.url}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
+        method: "POST",
+        headers: { apikey: cfg.key, Authorization: `Bearer ${cfg.key}`, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch { return undefined; }
+  };
+  let res = await save(row);
+  if (res && !res.ok) {
+    // Older databases do not have the lang column yet: save without it so reminders keep working.
+    const { lang: _lang, ...rest } = row;
+    void _lang;
+    res = await save(rest);
+  }
   if (!res?.ok) {
     console.error("push save failed:", res?.status ?? "unreachable");
     return NextResponse.json({ error: "Could not save the reminder." }, { status: 502 });

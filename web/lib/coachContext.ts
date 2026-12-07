@@ -1,8 +1,9 @@
 import { dayLogs, isTaskDone, latestScan, todayKey } from "./store";
 import { getProfile } from "./profile";
+import { currentSubscription } from "./push";
 
 /** A short plain-text summary of the person, built in the browser and sent with each coach message. */
-export function buildCoachContext(): string {
+export async function buildCoachContext(): Promise<string> {
   const scan = latestScan();
   const profile = getProfile();
   const lines: string[] = [];
@@ -21,8 +22,15 @@ export function buildCoachContext(): string {
     if (an.strengths?.length) lines.push(`Strengths: ${an.strengths.map((w) => w.name).join(", ")}.`);
     const today = todayKey();
     const steps = an.routine;
-    lines.push(`Their routine today: ${steps.map((s, i) => `${s.text} (${isTaskDone(scan.id, today, i) ? "done" : "not done"})`).join("; ")}.`);
+    lines.push("Routine steps, numbered from 0 (use these numbers in actions):");
+    steps.forEach((s, i) => lines.push(`${i}. ${s.text} [${s.frequency}, ${s.minutes ?? 3} min, ${isTaskDone(scan.id, today, i) ? "done today" : "not done today"}]`));
   }
+  let remind = "off";
+  try {
+    const sub = await currentSubscription();
+    if (sub) remind = `on, daily at ${window.localStorage.getItem("gl.remind") ?? "20:00"}`;
+  } catch { /* ignore */ }
+  lines.push(`Daily reminder: ${remind}.`);
   const days = Object.values(dayLogs()).filter((d) => d.done > 0).length;
   if (days) lines.push(`Days with at least one step done: ${days}.`);
   return lines.join("\n") || "No scan yet.";

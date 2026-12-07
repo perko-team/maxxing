@@ -4,16 +4,20 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import { latestScan } from "@/lib/store";
 import { buildCoachContext } from "@/lib/coachContext";
+import { applyAction } from "@/lib/coachActions";
+import { describeAction } from "@/lib/coachActions";
+import type { Action } from "@/lib/actions";
 import type { ChatMsg } from "@/lib/coach";
-import { useT } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 
 const KEY = "gl.coach";
+type Msg = ChatMsg & { actions?: Action[]; result?: Record<number, string> };
 const IDEAS = ["What should I change first?", "Why is my skin dull?", "Explain my weakest score", "Make my routine shorter"];
 
-function load(): ChatMsg[] {
+function load(): Msg[] {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as ChatMsg[]) : [];
+    return raw ? (JSON.parse(raw) as Msg[]) : [];
   } catch {
     return [];
   }
@@ -21,8 +25,8 @@ function load(): ChatMsg[] {
 
 export function CoachChat({ onClose }: { onClose?: () => void }) {
   const router = useRouter();
-  const t = useT();
-  const [msgs, setMsgs] = useState<ChatMsg[]>([]);
+  const { t, lang } = useI18n();
+  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -43,7 +47,7 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
   async function send(q: string) {
     const content = q.trim();
     if (!content || busy) return;
-    const next: ChatMsg[] = [...msgs, { role: "user", content }];
+    const next: Msg[] = [...msgs, { role: "user", content }];
     setMsgs(next);
     setText("");
     setError("");
@@ -52,16 +56,30 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
       const res = await fetch("/api/coach", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next, context: buildCoachContext() }),
+        body: JSON.stringify({ messages: next.map((m) => ({ role: m.role, content: m.content })), context: await buildCoachContext() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.reply) throw new Error(data.error || t("No answer"));
-      setMsgs([...next, { role: "assistant", content: String(data.reply) }]);
+      setMsgs([...next, { role: "assistant", content: String(data.reply), actions: Array.isArray(data.actions) && data.actions.length ? data.actions : undefined }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : t("Something went wrong"));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function apply(mi: number, ai: number) {
+    const m = msgs[mi];
+    const a = m?.actions?.[ai];
+    if (!a || m.result?.[ai]) return;
+    let outcome = "ok";
+    try {
+      await applyAction(a, lang);
+      window.dispatchEvent(new Event("gl:plan-changed"));
+    } catch (e) {
+      outcome = e instanceof Error ? t(e.message) : t("Something went wrong");
+    }
+    setMsgs((cur) => cur.map((x, k) => (k === mi ? { ...x, result: { ...x.result, [ai]: outcome } } : x)));
   }
 
   if (!ready) return null;
@@ -89,8 +107,21 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
           </div>
         )}
         {msgs.map((m, k) => (
-          <div key={k} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+          <div key={k} className={m.role === "user" ? "flex justify-end" : "flex flex-col items-start gap-1.5"}>
             <p dir="auto" className={`max-w-[88%] whitespace-pre-wrap rounded-md px-3 py-2 text-[15px] leading-6 ${m.role === "user" ? "bg-accent text-on-accent" : "bg-surface"}`}>{m.content}</p>
+            {m.actions?.map((a, ai) => {
+              const r = m.result?.[ai];
+              return (
+                <div key={ai} className="flex w-full max-w-[88%] items-center gap-2 rounded-md border border-border bg-bg px-3 py-2">
+                  <p dir="auto" className="min-w-0 flex-1 text-[13px] leading-5 text-muted">{describeAction(a, t)}{r && r !== "ok" ? <span className="block text-danger">{r}</span> : null}</p>
+                  {r === "ok" ? (
+                    <span className="shrink-0 text-sm text-accent" role="status">{t("Done")}</span>
+                  ) : (
+                    <Button variant="secondary" className="min-h-9 shrink-0 px-3 text-sm" onClick={() => void apply(k, ai)}>{t("Apply")}</Button>
+                  )}
+                </div>
+              );
+            })}
           </div>
         ))}
         {busy && <p className="px-1 text-sm text-faint">{t("Thinking…")}</p>}

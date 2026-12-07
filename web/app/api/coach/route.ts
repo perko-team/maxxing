@@ -19,10 +19,10 @@ export async function POST(req: Request) {
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
     return NextResponse.json({ error: "Send a message" }, { status: 400 });
   }
-  const context = typeof body.context === "string" ? body.context.slice(0, 4000) : "";
+  const context = typeof body.context === "string" ? body.context.slice(0, 5000) : "";
   try {
-    const reply = await askCoach(messages, context);
-    return NextResponse.json({ reply });
+    const { reply, actions } = await askCoach(messages, context);
+    return NextResponse.json({ reply, actions });
   } catch (e) {
     const reason = e instanceof Error ? e.message : "unknown";
     console.error("coach failed:", reason);
