@@ -88,7 +88,7 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
         )}
         {msgs.map((m, k) => (
           <div key={k} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-            <p className={`max-w-[88%] whitespace-pre-wrap rounded-md px-3 py-2 text-[15px] leading-6 ${m.role === "user" ? "bg-accent text-on-accent" : "bg-surface"}`}>{m.content}</p>
+            <p dir="auto" className={`max-w-[88%] whitespace-pre-wrap rounded-md px-3 py-2 text-[15px] leading-6 ${m.role === "user" ? "bg-accent text-on-accent" : "bg-surface"}`}>{m.content}</p>
           </div>
         ))}
         {busy && <p className="px-1 text-sm text-faint">Thinking…</p>}
@@ -100,6 +100,7 @@ export function CoachChat({ onClose }: { onClose?: () => void }) {
 
       <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 pb-3 pt-1">
         <input
+          dir="auto"
           value={text}
           onChange={(e) => setText(e.target.value)}
           maxLength={500}
